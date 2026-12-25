@@ -44,7 +44,7 @@ function potential(b,K,m=menuIn(b,K)){
   const aw=clamp(st.aw+(st.boost>=S.day?.05:0)+[0,.03,.08,.15][b.ads],0,1.1);
   const conv=clamp((b.rating-2.4)/1.9,.05,1.25)*(.62+.095*Math.min(m.length,4))*(1+b.disc/100*2.2);
   const rivals=S.brands.filter(o=>o.live[K.id]&&o.cu===b.cu).length;
-  return c.market*AREA_REACH[K.area||0]*C.demand*taste*aw*conv*priceF(b,K,m)*NUM.service.demandAll/Math.pow(rivals,.75)*pull(b,K)*(ev('veg',K.city)?.55+.85*m.filter(isVeg).length/m.length:1);
+  return c.market*AREA_REACH[K.area||0]*C.demand*taste*aw*conv*priceF(b,K,m)*NUM.service.demandAll/Math.pow(rivals,.75)*pull(b,K)*slack(K.city)*(ev('veg',K.city)?.55+.85*m.filter(isVeg).length/m.length:1);
 }
 /* ---------- rivals ---------- */
 const rivalsIn=c=>S.rivals.filter(r=>r.city===c),atWar=r=>r.war>=S.day;
@@ -67,10 +67,11 @@ function dayMult(K){let m=weekday();if(ev('fest',K.city))m*=1.45;if(ev('match'))
 const nowMult=K=>{let m=weekday();if(ev('fest',K.city))m*=1.45;if(ev('match')&&S.t>18.5*60)m*=1.5;if(raining(K))m*=1.3;return m};
 
 /* ---------- costs ---------- */
+const slack=c=>(ev('dry',c)?ev('dry',c).f:1)*(ev('sunk',c)?.6:1);
 function brandDaily(b){const h=b.hist.slice(-3);return h.length?sum(h,x=>x.o)/h.length:0}
 const saving=b=>{const c=NUM.cuisines[b.cu];return c.scaleMax*Math.min(1,Math.pow(brandDaily(b)/c.scaleAt,.7))};
 function bulk(){let a=0,n=0;S.brands.forEach(b=>{const d=brandDaily(b)+.01;a+=saving(b)*d;n+=d});return n?a/n:0}
-const ingPrice=g=>ING[g].c*GRADES[S.grade[g]].m*(1-bulk())*(ev('onion')&&(g==='veg'||g==='spice')?1.6:1)*(ev('deal')?.88:1);
+const ingPrice=g=>ING[g].c*GRADES[S.grade[g]].m*(1-bulk())*(ev('onion')&&(g==='veg'||g==='spice')?1.6:1)*(ev('deal')?.88:1)*(ev('padded')?1.18:1)*(ev('mandi')?.94:1);
 const dishCost=(d,b)=>sum(Object.entries(d.ing),([g,q])=>ING[g].c*GRADES[S.grade[g]].m*q)*(1-(b?saving(b):bulk()));
 const packCost=b=>[NUM.costs.packBasic,NUM.costs.packSpill,NUM.costs.packPremium][b.pack];
 const commission=(b,p)=>p==='own'?NUM.costs.ownFee:NUM.costs[p==='a'?'commissionKhabo':'commissionJhatpot']-((b.plat.a?1:0)+(b.plat.b?1:0)===1?NUM.costs.exclusiveCut:0);
@@ -172,7 +173,7 @@ const TASKS={cook:[cookTask,prepTask],helper:[prepTask,packTask],packer:[packTas
 function finish(K,w){const j=w.job;w.job=null;w.carry=null;w.cd=0;if(!j)return;w.done++;w.skill=Math.min(100,w.skill+.012);
   if(j.k==='prep'){j.ls.forEach(([a,b])=>{const o=K.orders.find(x=>x.id===a);if(o&&o.lines[b].s===1)o.lines[b].s=2});dirty(K,w.x,w.y,1.2)}
   if(j.k==='cook'){const it=K.items.find(i=>i.id===j.it),D=DISHES[j.d];if(!it)return;const e=EQ[it.t];
-    const g=Object.keys(D.ing),q=clamp(24+sum(g,k=>GRADES[S.grade[k]].q)/g.length+w.skill*.36+clean(K)*.12+(has('recipes')?5:0)+(hub(K)?4:0)-(w.energy<20?9:0)+rnd(-5,5),5,100);
+    const g=Object.keys(D.ing),q=clamp(24+sum(g,k=>GRADES[S.grade[k]].q)/g.length+w.skill*.36+clean(K)*.12+(has('recipes')?5:0)+(hub(K)?4:0)-(w.energy<20?9:0)-(K.stale===S.day?16:0)+rnd(-5,5),5,100);
     it.jobs.forEach(q2=>{if(q2.w===w.id&&!q2.end)q2.end=now()+D.cook*(e.fast||1)});
     j.ls.forEach(([a,b])=>{const o=K.orders.find(x=>x.id===a);if(o&&o.lines[b].s===3){o.lines[b].s=4;o.lines[b].q=q}});
     it.use+=j.ls.length;it.wear=Math.min(100,it.wear+.16+.5*j.ls.length/e.slots);dirty(K,w.x,w.y,it.t==='fryer'||it.t==='wok'?4.5:2.4);
@@ -266,7 +267,7 @@ function plan(K){const need={};let fore=has('forecast')?dayMult(K)*1.12:1.25;
   S.brands.forEach(b=>{const m=MENU(b.cu).filter(d=>b.menu[d.id].on&&stationsFor(K,d.st).length);if(!m.length||b.paused)return;const p=potential(b,K,m)*(share(b,'a')+share(b,'b')+share(b,'own'))*1.83/m.length;m.forEach(d=>{for(const g in d.ing)need[g]=(need[g]||0)+d.ing[g]*p*fore*S.buffer})});
   for(const g in need)need[g]=Math.ceil(need[g]+4);const f=(c,cap)=>{const l=Object.keys(need).filter(g=>!!ING[g].cold===c),t=sum(l,g=>need[g]);if(t>cap)l.forEach(g=>need[g]=Math.floor(need[g]*cap/t));return t/cap};
   K.full=[f(true,capCold(K)),f(false,capDry(K))];return need}
-function restock(K){K.par=plan(K);let c=0;for(const g in K.par){const q=K.par[g]-(K.stock[g]||0);if(q>0){K.stock[g]=(K.stock[g]||0)+q;c+=q*ingPrice(g)*(hub(K)?1-NUM.costs.hubSave/100:1)}}money('ingr',-c,K);K.lastBuy=c;K.used={};K.lost=0;K.courier={}}
+function restock(K){K.par=plan(K);let c=0;for(const g in K.par){const q=(K.par[g]-(K.stock[g]||0))*(ev('stop')?.35:1);if(q>0){K.stock[g]=(K.stock[g]||0)+q;c+=q*ingPrice(g)*(hub(K)?1-NUM.costs.hubSave/100:1)}}money('ingr',-c,K);K.lastBuy=c;K.used={};K.lost=0;K.courier={}}
 function spoil(K){let v=0;for(const g in K.stock){const i=ING[g],q=K.stock[g];if(q<=0)continue;const x=q*Math.min(1,1/i.life*(i.cold?1.25:1));K.stock[g]=q-x;v+=x*ingPrice(g)}S.fin[S.fin.length-1].waste+=v}
 const rent=K=>NUM.cities[K.city].rent*AREA_RENT[K.area||0]*lvl(K).r;
 const power=K=>sum(K.items,i=>(EQ[i.t].pw||0))*NUM.costs.powerUnit*10+120+sum(K.items,i=>i.use0?0:0);
@@ -276,7 +277,7 @@ function endDay(){const f=S.fin[S.fin.length-1];
   S.kitchens.forEach(K=>{K.orders.slice().forEach(o=>cancel(K,o));K.out.forEach(x=>complete(K,x.o,x.at));K.out=[];K.riders=[];
     money('wage',-sum(K.staff,w=>w.wage)-(K.mgr?NUM.costs.wageManager*NUM.cities[K.city].wage:0),K);money('rent',-rent(K),K);money('power',-power(K),K);spoil(K);K.hist.push(K.today);if(K.hist.length>60)K.hist.shift();K.today={o:0,s:0,p:0};
     const deco=Math.min(16,sum(K.items,i=>EQ[i.t].mood||0)*1.6),cl=clean(K);
-    [...K.staff].forEach(w=>{drop(K,w);const base=wageFor(w.role,w.skill,K.city),h=sum(Object.values(K.heat),x=>x)/Object.keys(K.heat).length;
+    [...K.staff].forEach(w=>{drop(K,w);if(w.temp)return;const base=wageFor(w.role,w.skill,K.city),h=sum(Object.values(K.heat),x=>x)/Object.keys(K.heat).length;
       const target=clamp(56+deco+(w.wage/base-1)*110-h*3.2-(cl<50?8:0)-(K.items.some(i=>EQ[i.t].rest)?0:9)-(w.energy<15?8:0),0,100);w.mood+=(target-w.mood)*.35;w.energy=100;w.steps=[];
       if(w.wage<base*.92)think(w,'I could earn more elsewhere');if(w.mood<24&&R()<.4){news(w.n+' quit the '+areaN(K)+' kitchen','bad');fire(K,w)}else if(w.mood<30)news(w.n+' is thinking of quitting','bad',{k:K.id,w:w.id})});
     for(const k in K.grime)K.grime[k]*=.72;candidates(K);if(K.mgr)manage(K)});
@@ -290,7 +291,7 @@ function endDay(){const f=S.fin[S.fin.length-1];
   if(S.rnow){const r=RESEARCH[S.rnow],p=Math.min(S.rfund,r.c-S.rprog);money('res',-p);S.rprog+=p;if(S.rprog>=r.c)unlock(S.rnow)}
   if(f.orders>=60&&!f.late)award('calm');
   f.value=Math.round(value());emit('day',f,S.day);
-  rivalDay();boardDay(f);
+  S.kitchens.forEach(K=>{K.staff.filter(w=>w.temp).forEach(w=>fire(K,w))});slowDay(f);rivalDay();boardDay(f);
   S.day++;S.t=10*60+20;S.fin.push(blank());if(S.fin.length>120)S.fin.shift();
   S.ev=S.ev.filter(e=>e.until>=S.day);S.offers=S.offers.filter(o=>o.until>=S.day);
   morning();checkGoals()}
@@ -309,20 +310,54 @@ function morning(){
     if(k==='bulk'&&b&&menuIn(b,K).length){const n=ri(10,16+Math.min(24,Math.round(brandDaily(b)/6)));const w=pick([['Office lunch','A company'],['Sangeet dinner','A wedding family'],['Housing society meet','A residents’ association'],['Para club feast','A neighbourhood club'],['Birthday party','A family']]);offer(k,w[0]+' for '+n,w[1]+' in '+cn+' wants '+n+' boxes from '+b.n+'. No commission. They need them within 100 minutes of accepting.',{b:b.id,kid:K.id,n},['Take it','Pass'])}
     if(k==='poach'&&K.staff.length){const w=K.staff.reduce((a,b)=>b.skill>a.skill?b:a);offer(k,w.n+' has another offer','A rival in '+cn+' offered 18% more. '+w.n.split(' ')[0]+' is your most skilled person there.',{kid:K.id,w:w.id},['Match it (₹'+Math.round(w.wage*1.18)+' a day)','Let them go'])}
     if(k==='deal'&&!ev('deal'))offer(k,'Wholesaler wants your business','Pay a deposit now and every ingredient costs 12% less for the next ten days.',{p:Math.round(3000+sum(S.kitchens,K=>K.lastBuy||0)*.45)},['Sign','Not now'])}
-  S.kitchens.forEach(restock)}
+  S.kitchens.forEach(restock);trouble()}
 function festival(c){if(ev('fest',c))return;S.ev.push({k:'fest',city:c,until:S.day+3});news(FEST[c]+' has started in '+CITIES[c].n+'. Orders up 45% for four days','good')}
 /* ---------- investors ---------- */
 const nextRound=()=>ROUNDS[S.round||0],roundCash=()=>{const r=nextRound();return r?Math.round(value()*r.pct/(100-r.pct)*r.x*(S.trust||1)/50000)*50000:0};
 const canRaise=()=>{const r=nextRound();return r?S.board?'Meet your current investors’ target first':S.kitchens.length<2?'Investors want to see two kitchens':value()<r.at?'Company must be worth '+inr(r.at)+' first':'':'No more rounds to raise'};
 function raise(){const e=canRaise();if(e)return e;const r=nextRound(),c=roundCash(),o=Math.max(80,...S.fin.slice(-4,-1).map(f=>f.orders));S.cash+=c;S.raised=(S.raised||0)+c;S.stake=Math.round((S.stake??100)*(100-r.pct))/100;S.round=(S.round||0)+1;S.board={orders:Math.round(o*1.5/10)*10,by:S.day+18};award('funded');news(r.n+' closed: '+inr(c)+' for '+r.pct+'%. Investors want '+S.board.orders+' orders in a day by day '+S.board.by,'good');return''}
 function boardDay(f){if(f.orders>=200&&S.ev.some(e=>e.k==='fest'&&S.kitchens.some(K=>K.city===e.city)))award('puja');const b=S.board;if(!b)return;if(f.orders>=b.orders){S.board=null;S.trust=Math.min(1.4,(S.trust||1)+.15);award('board');news('Investor target met. The next round will be priced higher','good')}else if(S.day>=b.by){S.board=null;S.trust=Math.max(.5,(S.trust||1)-.3);news('Investor target missed. The next round will be priced lower','bad')}}
+/* ---------- the three things that go wrong: people, suppliers, and days when the phone stays quiet ---------- */
+const first=w=>w.n.split(' ')[0],awayN=K=>(K.away||[]).length;
+function sendOff(K,w,days){drop(K,w);K.staff=K.staff.filter(x=>x!==w);(K.away=K.away||[]).push({w,back:S.day+days});emit('staff')}
+function comeBack(){S.kitchens.forEach(K=>{if(!K.away)return;K.away=K.away.filter(a=>{if(a.back>S.day)return true;const f=freeSpot(K,cx(K),Y1-1);Object.assign(a.w,{x:f[0],y:f[1],energy:100,steps:[],job:null,cd:0,path:null,carry:null});K.staff.push(a.w);news(a.w.n+' is back at work in '+areaN(K));return false})});emit('staff')}
+function agency(K,role){const w=person(role,K.city,ri(38,55));w.wage=Math.round(w.wage*1.9/10)*10;hire(K,w);K.staff[K.staff.length-1].temp=1;news('An agency '+ROLES[role].n.toLowerCase()+' is covering in '+areaN(K)+' today')}
+const topIng=(K,f=()=>true)=>Object.keys(K.par).filter(g=>K.par[g]>8&&f(g)).sort((a,b)=>K.par[b]*ING[b].c-K.par[a]*ING[a].c)[0];
+const marketCost=(K,g)=>Math.round(Math.max(0,K.par[g]-(K.stock[g]||0))*ingPrice(g)*1.9);
+function trouble(){comeBack();if(S.day<4||S.offers.length||S.day<(S.calmTill||0)||R()>.34)return;
+  const K=pick(S.kitchens),big=K.staff.length,A=areaN(K),k=pick(['noshow','advance','quarrel','village','short','padded','dues','stale','dry'].filter(x=>x!==S.lastTrouble));let g,w;const done=()=>{S.lastTrouble=k;S.calmTill=S.day+2};
+  if(k==='noshow'&&big>2){w=pick(K.staff);const c=Math.round(wageFor(w.role,46,K.city)*1.9/10)*10;sendOff(K,w,1);offer(k,first(w)+' did not turn up',w.n+', '+ROLES[w.role].n.toLowerCase()+' in '+A+', is not answering the phone. Lunch starts soon.',{kid:K.id,role:w.role},['Call an agency (about ₹'+c+')','Run short today']);done()}
+  if(k==='advance'&&big){w=pick(K.staff);const p=Math.round(w.wage*8/500)*500;offer(k,first(w)+' wants an advance',w.n+' in '+A+' asks for '+inr(p)+' today for a family matter.',{kid:K.id,w:w.id,p},['Give it ('+inr(p)+')','Say no']);done()}
+  if(k==='quarrel'&&big>3){const a=pick(K.staff),b=pick(K.staff.filter(x=>x!==a));offer(k,first(a)+' and '+first(b)+' are not talking','They had a shouting match at the pass in '+A+'. Boxes are waiting while they argue about whose fault it was.',{kid:K.id,w:a.id,w2:b.id},['Send both home to cool off','Tell them to get on with it','Sit them down (₹1,200 lunch)']);done()}
+  if(k==='village'&&big>3){const l=K.staff.slice().sort(()=>R()-.5).slice(0,2),p=sum(l,w=>w.wage*3);offer(k,'Two people want to go home',first(l[0])+' and '+first(l[1])+' have train tickets and want three days off from '+A+'.',{kid:K.id,w:l[0].id,w2:l[1].id,p},['Let them go','Pay double to stay ('+inr(p)+')','Refuse']);done()}
+  if(k==='short'&&(g=topIng(K))){K.stock[g]=Math.floor((K.stock[g]||0)*.12);const c=marketCost(K,g);offer(k,'Short delivery: '+ING[g].n.toLowerCase(),'The van reached '+A+' with almost no '+ING[g].n.toLowerCase()+'. The supplier says it is on the way. It is not.',{kid:K.id,g},['Buy at the corner market ('+inr(c)+')','Sell what you can']);done()}
+  if(k==='padded'&&!ev('padded')&&!ev('mandi')){offer(k,'The bills look wrong','Your buyer is paying well above the market rate, and the supplier is his cousin. Ingredients will cost 18% more while this goes on.',{kid:K.id},['Go to the mandi yourself (₹2,000)','Replace him today','Let it go for now']);done()}
+  if(k==='dues'&&!ev('stop')){const p=Math.round((1500+sum(S.kitchens,K=>K.lastBuy||0)*.7)/100)*100;offer(k,'Suppliers want their money','They say the dues have been pending for weeks and want '+inr(p)+' today, or the vans stop.',{p},['Pay ('+inr(p)+')','Offer half','Tell them to wait']);done()}
+  if(k==='stale'&&(g=topIng(K,g=>NONVEG.has(g)&&g!=='egg')||topIng(K,g=>ING[g].cold))){offer(k,'The '+ING[g].n.toLowerCase()+' smells off','It reached '+A+' in a van with no ice. Your cook does not want to use it.',{kid:K.id,g},['Throw it out','Use it today','Throw it out and buy fresh ('+inr(Math.round(K.par[g]*ingPrice(g)*1.9))+')']);done()}
+  if(k==='dry'&&S.day>8&&!ev('dry')&&!ev('fest',K.city)){const c=K.city;S.ev.push({k:'dry',city:c,until:S.day+3,f:.5});const p=Math.round((1500+sum(S.kitchens.filter(k=>k.city===c),k=>k.staff.length)*260)/100)*100;offer(k,'The orders have stopped','It is the end of the month in '+CITIES[c].n+' and the screen has been quiet since morning. It could last four days.',{c,p,kid:K.id},['Flyers and phone calls ('+inr(p)+')','Send two people home unpaid','Wait it out']);done()}}
+/* late food pushes you down the app, and then the orders thin out */
+function slowDay(f){const q=S.ev.find(e=>e.k==='sunk'),bad=f.orders?(f.late+f.cancel*2)/f.orders:0;
+  if(q&&bad<.1&&f.orders>10){S.ev=S.ev.filter(e=>e!==q);news('On time again. The apps have moved you back up','good')}
+  else if(!q&&S.day>4&&f.orders>=25&&bad>.34){const c=S.kitchens.slice().sort((a,b)=>b.hist[b.hist.length-1].o-a.hist[a.hist.length-1].o)[0].city;S.ev.push({k:'sunk',city:c,until:S.day+3});news('Too many late orders. The apps have pushed you down the list in '+CITIES[c].n+'. Deliver on time for a day to climb back','bad')}
+  if(S.ev.some(e=>e.k==='dry'&&e.until===S.day)&&op(f)>0)award('dry')}
 function offer(k,h,m,d,o){S.offers.push({id:id(),k,h,m,d,o,until:S.day});emit('offer',S.offers[S.offers.length-1])}
 function answer(oid,n){const o=S.offers.find(x=>x.id===oid);if(!o)return;S.offers=S.offers.filter(x=>x!==o);const d=o.d,b=brand(d.b),K=S.kitchens.find(k=>k.id===d.kid);
   if(o.k==='influ'&&!n&&b){money('ads',-2500);const good=b.rating>=4.1||R()<.35;const c=cityOf(b,d.c);if(good){c.aw=Math.min(1,c.aw+.12);b.eq=Math.min(100,b.eq+9*NUM.cuisines[b.cu].buzz);news('The blogger loved '+b.n,'good')}else{b.eq=Math.max(0,b.eq-6);news('The blogger was not impressed by '+b.n,'bad')}}
   if(o.k==='war'&&!n){const r=S.rivals.find(r=>r.id===d.r);if(r){const e=undercut(r);if(e)news('Could not pay for the campaign','bad')}}
+  const W=K&&K.staff.find(w=>w.id===d.w),W2=K&&K.staff.find(w=>w.id===d.w2),up=(w,v)=>{if(w)w.mood=clamp(w.mood+v,0,100)};
+  if(o.k==='noshow'&&K&&!n)agency(K,d.role);
+  if(o.k==='advance'&&W){if(!n){money('wage',-d.p,K);up(W,28);think(W,'They helped when I needed it')}else{up(W,-22);think(W,'I asked once. I will not ask again')}}
+  if(o.k==='quarrel'&&K){if(n===0)[W,W2].forEach(w=>{if(w){up(w,8);sendOff(K,w,1)}});if(n===1){up(W,-16);up(W2,-16)}if(n===2){money('other',-1200);if(R()<.7){up(W,6);up(W2,6);news('They are talking again','good')}else{up(W,-10);news('Lunch did not help. '+first(W||{n:'One of them'})+' is still angry','bad')}}}
+  if(o.k==='village'&&K){if(n===0)[W,W2].forEach(w=>{if(w){up(w,16);sendOff(K,w,3)}});if(n===1)money('wage',-d.p,K);if(n===2)[W,W2].forEach(w=>{if(!w)return;up(w,-20);if(R()<.35){news(w.n+' went anyway','bad');sendOff(K,w,3)}})}
+  if(o.k==='short'&&K&&!n){const c=marketCost(K,d.g);money('ingr',-c,K);K.stock[d.g]=K.par[d.g]}
+  if(o.k==='padded'){if(n===0){money('other',-2000);S.ev.push({k:'mandi',until:S.day+5});news('You know the real rates now. Ingredients cost 6% less for six days','good')}if(n===1&&K){const g=topIng(K);if(g)K.stock[g]=Math.floor((K.stock[g]||0)*.4);news('New buyer on the job. '+(g?ING[g].n+' is running low in '+areaN(K)+' today':''))}if(n===2)S.ev.push({k:'padded',until:S.day+6})}
+  if(o.k==='dues'){if(n===0)money('ingr',-d.p);else if(n===1){money('ingr',-Math.round(d.p/2));if(R()<.6)news('They took half and kept the vans running','good');else stopVans()}else stopVans()}
+  if(o.k==='stale'&&K){if(n!==1)K.stock[d.g]=0;if(n===1)K.stale=S.day;if(n===2){money('ingr',-Math.round(K.par[d.g]*ingPrice(d.g)*1.9),K);K.stock[d.g]=K.par[d.g]}}
+  if(o.k==='dry'){const e=ev('dry',d.c);if(n===0&&e){money('ads',-d.p);e.f=.8;news('The regulars picked up. Orders are coming in again','good')}if(n===1&&K)K.staff.slice().sort((a,b)=>a.skill-b.skill).slice(0,Math.min(2,K.staff.length-2)).forEach(w=>{up(w,-9);sendOff(K,w,3)})}
   if(o.k==='bulk'&&!n&&b&&K)bulkOrder(K,b,d.n,100);
   if(o.k==='poach'&&K){const w=K.staff.find(w=>w.id===d.w);if(w){if(n){news(w.n+' left for a rival','bad');fire(K,w)}else{w.wage=Math.round(w.wage*1.18);w.mood=Math.min(100,w.mood+15)}}}
   if(o.k==='deal'&&!n){money('other',-d.p);S.ev.push({k:'deal',until:S.day+9});news('Wholesale deal signed: 12% off for ten days','good')}}
+function stopVans(){S.ev.push({k:'stop',until:S.day+1});news('The vans have stopped. Tomorrow’s delivery will be a third of what you need','bad')}
 function inspections(){S.ev.filter(e=>e.k==='inspect'&&!e.done&&S.t>=e.a).forEach(e=>{e.done=1;const K=S.kitchens.find(k=>k.id===e.kid);if(!K)return;const c=clean(K);
   if(c>=82){news('Inspection in '+areaN(K)+': top grade','good');award('spotless');S.brands.forEach(b=>{if(b.live[K.id])b.eq=Math.min(100,b.eq+3)})}else if(c>=55)news('Inspection in '+areaN(K)+': passed, with notes on the floor');else{money('other',-12000);news('Inspection failed in '+areaN(K)+'. Fined ₹12,000. Hire a cleaner','bad');S.brands.forEach(b=>{if(b.live[K.id])b.eq=Math.max(0,b.eq-6)})}})}
 const clock=t=>{t=Math.floor(t)%1440;const h=Math.floor(t/60),m=t%60;return(h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' am':' pm')};

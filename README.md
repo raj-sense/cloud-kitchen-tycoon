@@ -14,6 +14,7 @@ The first load brings in about 45 MB of models, textures and sound.
 - Open outlets on real city maps, with managers and a central kitchen
 - Fight rival brands with a campaign, or buy them out
 - Raise money from investors and hit the order target they set
+- Deal with cooks who do not turn up, buyers who pad the bills, suppliers who stop the vans, and weeks when the orders dry up
 - Get through cloudbursts, power cuts, food safety visits, vegetarian weeks and festivals
 
 Four modes: Scale it (biryani, volume), Brand it (gourmet burgers, margin), City by city, and Free play.

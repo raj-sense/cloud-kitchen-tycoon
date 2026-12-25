@@ -247,6 +247,7 @@ const AWARDS={
   rush:['Survived the rush','Deliver 100 orders in one day'],
   lakh:['Lakh day','Sell ₹1,00,000 in one day'],
   debt:['Debt free','Repay the whole loan'],
+  dry:['Through the dry spell','End a slow week with a day in profit'],
   calm:['Nobody waits','A 60-order day with no late delivery']
 };
 if(typeof module!=='undefined')module.exports={};
