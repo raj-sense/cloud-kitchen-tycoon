@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cloud Kitchen Tycoon</title>
+<meta name="claude:search" content="A 3D cloud kitchen management game, in the spirit of classic theme park tycoon games. You start one food brand in an Indian city, place equipment, hire staff, set menus and prices, and grow across cities. Realistic lit kitchen, street and 3D maps of eight Indian cities with rival brands, with movable windows, four modes, and an editable table of the game's numbers.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Kitchen view" tabindex="0"></canvas>
+<div id="float" aria-hidden="true"></div>
+<div id="hud" hidden>
+  <header id="top">
+    <button id="t-cash" data-a="open" data-v="money"><span>Cash</span><b></b></button>
+    <button id="t-ord" data-a="open" data-v="orders"><span>Orders today</span><b></b></button>
+    <button id="t-rate" data-a="open" data-v="brand"><span>Rating</span><b></b></button>
+    <div id="t-k"><button data-k="-1" aria-label="Previous kitchen"></button><button id="t-kn"><span></span><b></b></button><button data-k="1" aria-label="Next kitchen"></button></div>
+    <div id="t-day"><span></span><b></b></div>
+    <div id="speed" role="group" aria-label="Speed"></div>
+  </header>
+  <nav id="rail" aria-label="Windows"></nav>
+  <div id="cam" role="group" aria-label="Camera"></div>
+  <nav id="cities" hidden aria-label="Cities"></nav>
+  <aside id="guide" hidden></aside>
+  <button id="hint" data-a="open" data-v="orders"></button>
+  <div id="ticker"><span></span></div>
+</div>
+<div id="pins" hidden><a id="osm" href="https://www.openstreetmap.org/copyright">Map data © OpenStreetMap contributors</a></div>
+<div id="wins"></div>
+<div id="fade"></div>
+<div id="toasts" role="status"></div>
+<main id="start" hidden></main>
+<div id="load"><div><h1>Cloud Kitchen Tycoon</h1><p id="l-t">Starting up</p><div class="lbar"><i></i></div><small id="l-p"></small></div></div>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
