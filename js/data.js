@@ -34,7 +34,15 @@ const NUM = {
     hyderabad:{demand:1.15,wealth:1.05,rent:1900,wage:1.00,traffic:1.10,open:380000,compete:1.10},
     chennai:  {demand:1.05,wealth:.98,rent:1700,wage:.95,traffic:1.05,open:340000,compete:1.00},
     lucknow:  {demand:.75,wealth:.82,rent:950,wage:.75,traffic:.90,open:200000,compete:.75},
-    pune:     {demand:.95,wealth:1.08,rent:1700,wage:1.00,traffic:1.00,open:330000,compete:.95}
+    pune:     {demand:.95,wealth:1.08,rent:1700,wage:1.00,traffic:1.00,open:330000,compete:.95},
+    jaipur:{demand:0.8,wealth:0.95,rent:1200,wage:0.8,traffic:0.95,open:240000,compete:0.8},
+    ahmedabad:{demand:1.05,wealth:0.98,rent:1700,wage:0.92,traffic:1.0,open:330000,compete:1.0},
+    kochi:{demand:0.8,wealth:1.02,rent:1500,wage:1.05,traffic:1.05,open:310000,compete:0.85},
+    chandigarh:{demand:0.62,wealth:1.42,rent:2300,wage:1.1,traffic:0.8,open:430000,compete:0.85},
+    indore:{demand:0.85,wealth:0.86,rent:1000,wage:0.78,traffic:0.9,open:215000,compete:0.8},
+    guwahati:{demand:0.7,wealth:0.92,rent:1100,wage:0.85,traffic:1.0,open:230000,compete:0.65},
+    bhubaneswar:{demand:0.72,wealth:0.88,rent:1000,wage:0.72,traffic:0.88,open:210000,compete:0.68},
+    varanasi:{demand:0.78,wealth:0.8,rent:850,wage:0.74,traffic:1.25,open:190000,compete:0.72}
   },
   // ---- Running costs ----
   costs: {
@@ -69,11 +77,41 @@ const CITIES = {
   hyderabad:{n:'Hyderabad',area:'Gachibowli',x:44,y:65,style:'new',rain:.16,taste:{biryani:1.85,south:1.15,north:1.0,bengali:.4,burger:1.05,momo:.8},d:'Biryani capital. The prize is huge and so is the comparison.'},
   chennai:{n:'Chennai',area:'Adyar',x:55,y:86,style:'old',rain:.2,taste:{south:1.75,biryani:1.3,north:.75,momo:.7,rolls:.75,bengali:.35,burger:.85,dessert:1.05},d:'Steady, loyal, and exacting about idlis.'},
   lucknow:{n:'Lucknow',area:'Hazratganj',x:50,y:32,style:'old',rain:.12,taste:{biryani:1.55,north:1.5,rolls:1.2,momo:1.1,burger:.55,bowls:.4,bengali:.4,south:.6},d:'Cheap to run and quiet on the apps. Prices have to stay low.'},
-  pune:{n:'Pune',area:'Baner',x:24,y:66,style:'new',rain:.2,taste:{burger:1.25,bowls:1.2,pizza:1.25,momo:1.1,south:1.0,bengali:.45,rolls:1.1},d:'Students and offices. Balanced on almost everything.'}
+  pune:{n:'Pune',area:'Baner',x:24,y:66,style:'new',rain:.2,taste:{burger:1.25,bowls:1.2,pizza:1.25,momo:1.1,south:1.0,bengali:.45,rolls:1.1},d:'Students and offices. Balanced on almost everything.'},
+  jaipur:{n:'Jaipur',area:'C-Scheme',style:'old',rain:.08,taste:{north:1.6,dessert:1.55,rolls:1.05,pizza:1.05,biryani:.8,momo:.95,south:.9,bengali:.35,burger:.95},d:'Forts, weddings and a sweet tooth.'},
+  ahmedabad:{n:'Ahmedabad',area:'Navrangpura',style:'new',rain:.14,taste:{pizza:1.6,dessert:1.45,south:1.2,north:1.15,bowls:1.0,burger:1.0,chinese:1.05,biryani:.6,bengali:.3,rolls:.85,momo:.9},d:'Knows the price of everything and will tell you.'},
+  kochi:{n:'Kochi',area:'Kakkanad',style:'new',rain:.42,taste:{biryani:1.5,south:1.35,bengali:.8,burger:1.1,chinese:1.1,north:.75,momo:.75,bowls:1.05,rolls:.85,dessert:1.05},d:'IT parks, backwaters and more rain than anywhere else in the game.'},
+  chandigarh:{n:'Chandigarh',area:'Sector 17',style:'new',rain:.12,taste:{north:1.7,burger:1.35,momo:1.3,pizza:1.25,dessert:1.2,biryani:.8,rolls:1.05,bengali:.3,south:.75,bowls:1.1},d:'Wide roads, big appetites and people happy to pay.'},
+  indore:{n:'Indore',area:'Vijay Nagar',style:'old',rain:.14,taste:{dessert:1.5,chinese:1.35,pizza:1.2,momo:1.2,rolls:1.2,burger:1.1,north:1.2,south:.95,biryani:.7,bengali:.3},d:'A city that goes out to eat when others go to bed.'},
+  guwahati:{n:'Guwahati',area:'Christian Basti',style:'old',rain:.34,taste:{momo:1.85,bengali:1.4,chinese:1.45,biryani:1.05,rolls:1.1,burger:.95,south:.6,north:.85,pizza:.95,bowls:.7},d:'Momos and fish by the Brahmaputra, far from the big suppliers.'},
+  bhubaneswar:{n:'Bhubaneswar',area:'Saheed Nagar',style:'old',rain:.26,taste:{bengali:1.35,biryani:1.35,dessert:1.4,chinese:1.2,rolls:1.2,south:1.05,momo:1.05,north:.95,burger:.8,bowls:.65},d:'Sweets, seafood and cooks the whole country hires.'},
+  varanasi:{n:'Varanasi',area:'Lanka',style:'old',rain:.14,taste:{north:1.45,dessert:1.6,south:1.15,chinese:1.05,momo:1.1,pizza:1.0,rolls:.9,biryani:.6,bengali:.8,burger:.7,bowls:.6},d:'Ghats, students and lanes a scooter can barely enter.'}
 };
 
+/* What makes each city play differently. t is shown to the player; the rest is read by sim.js.
+   fest festival strength, late/early demand after 9.30 pm and before, we/wd weekend and weekday demand, meat share of meat demand kept,
+   sens price sensitivity, disc how well discounts work, loyal rivals hurt less, picky biryani judged harder, rush evening ride time,
+   skill added to applicants, far what ingredients cost, cut deliveries in the rain, fish price of fish, bulk extra chance of a party order */
+const RULES={
+  kolkata:{t:'Durga Puja brings 80% more orders for four days',fest:1.8},
+  bengaluru:{t:'Rides take 30% longer from 6 to 9 pm',rush:1.3},
+  mumbai:{t:'Orders jump 50% after 9.30 pm',late:1.5},
+  delhi:{t:'Wedding and party orders come three times as often',bulk:.12},
+  hyderabad:{t:'Biryani under 4 stars struggles to sell',picky:1},
+  chennai:{t:'Loyal customers. Rivals take half as many orders',loyal:.5},
+  lucknow:{t:'Prices matter 25% more here',sens:1.25},
+  pune:{t:'Offices and hostels. Weekdays up 15%, weekends down 15%',wd:1.15,we:.85},
+  jaipur:{t:'Tourist town. Weekends up 40%, weekdays down 15%',we:1.4,wd:.85},
+  ahmedabad:{t:'Mostly vegetarian, and discounts work twice as well',meat:.45,disc:2},
+  kochi:{t:'Heavy monsoon, but fish costs 40% less',fish:.6,heavy:.45},
+  chandigarh:{t:'Fewer orders, much bigger bills'},
+  indore:{t:'Night food city. Quiet by day, up 70% after 9.30 pm',late:1.7,early:.88},
+  guwahati:{t:'Ingredients cost 12% more, and rain cuts deliveries by half',far:1.12,cut:.5,heavy:.35},
+  bhubaneswar:{t:'The best cooks to hire, at the lowest wages',skill:14,heavy:.3},
+  varanasi:{t:'Meat sells a third as well. Festivals double your orders',meat:.35,fest:2}
+};
 /* Areas you can open in. The first is where a city starts. */
-const AREAS={kolkata:['Gariahat','Salt Lake','Park Street','New Town','Behala'],bengaluru:['Koramangala','Indiranagar','HSR Layout','Whitefield','Jayanagar'],mumbai:['Andheri','Bandra','Powai','Lower Parel','Thane'],delhi:['Gurugram','Saket','Noida','Rajouri Garden','Dwarka'],hyderabad:['Gachibowli','Banjara Hills','Madhapur','Kukatpally','Secunderabad'],chennai:['Adyar','T Nagar','Velachery','Anna Nagar','OMR'],lucknow:['Hazratganj','Gomti Nagar','Aliganj','Indira Nagar','Chowk'],pune:['Baner','Koregaon Park','Kothrud','Viman Nagar','Hinjawadi']};
+const AREAS={kolkata:['Gariahat','Salt Lake','Park Street','New Town','Behala'],bengaluru:['Koramangala','Indiranagar','HSR Layout','Whitefield','Jayanagar'],mumbai:['Andheri','Bandra','Powai','Lower Parel','Thane'],delhi:['Gurugram','Saket','Noida','Rajouri Garden','Dwarka'],hyderabad:['Gachibowli','Banjara Hills','Madhapur','Kukatpally','Secunderabad'],chennai:['Adyar','T Nagar','Velachery','Anna Nagar','OMR'],lucknow:['Hazratganj','Gomti Nagar','Aliganj','Indira Nagar','Chowk'],pune:['Baner','Koregaon Park','Kothrud','Viman Nagar','Hinjawadi'],jaipur:['C-Scheme','Malviya Nagar','Vaishali Nagar','Mansarovar','Raja Park'],ahmedabad:['Navrangpura','Satellite','Bopal','Maninagar','Naroda'],kochi:['Kakkanad','Edappally','MG Road','Fort Kochi','Vyttila'],chandigarh:['Sector 17','Sector 35','Mohali','Panchkula','Zirakpur'],indore:['Vijay Nagar','Palasia','Sarafa','Bhawarkua','Annapurna'],guwahati:['Christian Basti','Paltan Bazaar','Beltola','Zoo Road','Maligaon'],bhubaneswar:['Saheed Nagar','Patia','Jaydev Vihar','Old Town','Khandagiri'],varanasi:['Lanka','Godowlia','Sigra','Cantonment','Sarnath']};
 /* how much of a normal kitchen's market each area has, and its rent */
 const AREA_REACH=[1,.95,.88,.78,.7],AREA_RENT=[1,1.1,1.05,.85,.75];
 
@@ -186,7 +224,7 @@ const ROLES={
 /* used to pick clothes that suit the name */
 const WOMEN=new Set('Sumitra,Lakshmi,Moumita,Anjali,Rekha,Meera,Pinky,Noor,Sandhya,Rina,Shabnam,Kavita,Asha,Deepa,Malati,Zoya,Puja,Champa,Ruksana'.split(','));
 /* days when much of a city eats vegetarian */
-const VEGDAYS={kolkata:'Ekadashi',mumbai:'Shravan',delhi:'Navratri',hyderabad:'Karthika Masam',chennai:'Purattasi',bengaluru:'Karthika Masam',lucknow:'Navratri',pune:'Shravan'};
+const VEGDAYS={kolkata:'Ekadashi',mumbai:'Shravan',delhi:'Navratri',hyderabad:'Karthika Masam',chennai:'Purattasi',bengaluru:'Karthika Masam',lucknow:'Navratri',pune:'Shravan',jaipur:'Navratri',ahmedabad:'Navratri',kochi:'Karkidakam',chandigarh:'Navratri',indore:'Shravan',guwahati:'Ekadashi',bhubaneswar:'Kartika',varanasi:'Sawan'};
 const NONVEG=new Set(['chicken','mutton','fish','egg','gourmet']);
 const isVeg=d=>!Object.keys(d.ing).some(i=>NONVEG.has(i));
 const NAMES='Bikash,Sumitra,Raju,Lakshmi,Imran,Tapan,Moumita,Joseph,Anjali,Farhan,Gopal,Rekha,Subho,Meera,Karthik,Pinky,Dinesh,Noor,Prakash,Sandhya,Tenzin,Rina,Manoj,Shabnam,Vijay,Kavita,Biswajit,Asha,Salim,Deepa,Rohit,Malati,Harish,Zoya,Suresh,Puja,Arif,Champa,Naveen,Ruksana'.split(',');
@@ -218,6 +256,7 @@ const MODES={
   cities:{n:'City by city',tag:'Expansion',cash:700000,loan:400000,cu:null,city:null,days:75,
     d:'Pick a city and a category, then grow into a national chain.',
     goals:[['kitchens',4,'Run kitchens in 4 cities'],['perDay',700,'Deliver 700 orders in one day'],['value',6000000,'Company worth ₹60 lakh']]},
+  week:{n:'Weekly challenge',tag:'Same for everyone',cash:600000,loan:200000,cu:null,city:null,days:14,d:'',goals:[]},
   free:{n:'Free play',tag:'Sandbox',cash:5000000,loan:0,cu:null,city:null,days:0,
     d:'₹50 lakh in the bank, everything unlocked, no deadline.',goals:[]}
 };
@@ -225,7 +264,7 @@ const MODES={
 /* Rival brands. Names are invented. Each city starts with two. */
 const RIVALS=[['Zafrani Box','biryani','#8f5bd0'],['Nawabi Nights','biryani','#3a8f8a'],['Roll Junction','rolls','#d0a020'],['Bun Theory','burger','#3f7fd0'],['Steam Lane','momo','#48a0b8'],['Curry Quarter','north','#b04a80'],['Slice Depot','pizza','#4c9a50'],['Red Lantern Wok','chinese','#d05a8a'],['Dosa District','south','#6a8f3a'],['Leaf & Grain','bowls','#58b070'],['Sugar Ghat','dessert','#d080b0'],['Machh Bhaat Co','bengali','#4a70c0']];
 /* The big food week in each city */
-const FEST={kolkata:'Durga Puja',mumbai:'Ganeshotsav',pune:'Ganeshotsav',delhi:'Diwali',hyderabad:'Ramzan',lucknow:'Eid',chennai:'Pongal',bengaluru:'Dasara'};
+const FEST={kolkata:'Durga Puja',mumbai:'Ganeshotsav',pune:'Ganeshotsav',delhi:'Diwali',hyderabad:'Ramzan',lucknow:'Eid',chennai:'Pongal',bengaluru:'Dasara',jaipur:'Teej',ahmedabad:'Uttarayan',kochi:'Onam',chandigarh:'Baisakhi',indore:'Ganeshotsav',guwahati:'Rongali Bihu',bhubaneswar:'Rath Yatra',varanasi:'Dev Deepawali'};
 /* Funding rounds: company value needed, share sold, premium investors pay */
 const ROUNDS=[{n:'Angel round',at:2500000,pct:10,x:1.5},{n:'Seed round',at:8000000,pct:12,x:1.6},{n:'Series A',at:25000000,pct:15,x:1.7},{n:'Series B',at:80000000,pct:15,x:1.8}];
 const AWARDS={
@@ -251,3 +290,12 @@ const AWARDS={
   calm:['Nobody waits','A 60-order day with no late delivery']
 };
 if(typeof module!=='undefined')module.exports={};
+
+/* Weekly challenge: the city, food, conditions and event calendar all come from the week number, so everyone gets the same one */
+const weekId=(t=Date.now())=>Math.floor((t/864e5+3)/7);
+const WEEK_TWISTS=[['Heatwave','Orders up 15%, food spoils a day sooner',{demand:1.15,spoil:1}],['Cook shortage','Wages 30% higher',{wage:1.3}],['Price war','Rivals start 40% stronger',{rivals:1.4}],['Tight budget','Start with ₹4 lakh',{cash:400000}],['Monsoon week','It rains almost every day',{rain:.8}],['Festival season','A festival starts on day 5',{festDay:5}],['Critics in town','Bad food costs twice the stars',{critic:1}],['Easy money','Start with ₹9 lakh, but rent is doubled',{cash:900000,rent:2}]];
+function weekPlan(w=weekId()){let a=(w*2654435761)>>>0;const r=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};for(let i=0;i<4;i++)r();
+  const cs=Object.keys(CITIES),city=cs[(w*7+3)%cs.length],top=Object.entries(CITIES[city].taste).filter(x=>CUISINES[x[0]]&&!['dessert','south','momo'].includes(x[0])).sort((a,b)=>b[1]-a[1]).slice(0,3),cu=top[Math.floor(r()*top.length)][0],t=Math.floor(r()*WEEK_TWISTS.length),t2=(t+1+Math.floor(r()*(WEEK_TWISTS.length-1)))%WEEK_TWISTS.length;
+  const cal={};const at=(d,k)=>(cal[d]=cal[d]||[]).push(k);at(3+Math.floor(r()*2),'bulk');at(6+Math.floor(r()*2),'cut');at(8,'inspect');at(9+Math.floor(r()*2),'match');at(11,'bulk');at(12,'onion');
+  return{w,city,cu,tw:[WEEK_TWISTS[t],WEEK_TWISTS[t2]],cal}}
+const weekEnds=w=>new Date(((w+1)*7-3)*864e5);

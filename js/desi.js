@@ -18,9 +18,17 @@ export const WALLS={
   chennai:['#e88fa0','#7fc0a4','#f0c95a','#7fb0d8','#ecdcc0','#d9805a','#b7a0d0','#a8cf80'],
   bengaluru:['#efe5d2','#cf8c63','#b9c7a8','#e2c9a0','#a9bcc6','#d9b3a0'],
   lucknow:['#e6bfae','#eedcb0','#d9a45a','#cfd8bd','#c98d78','#e8d3c4'],
-  pune:['#ddd0b8','#d99a62','#b0ab9c','#e6cf98','#a8bcae','#c9836a']};
+  pune:['#ddd0b8','#d99a62','#b0ab9c','#e6cf98','#a8bcae','#c9836a'],
+  jaipur:['#d98a6a','#cf7a5e','#e3a184','#d4876f','#e8b596','#c96f55','#dfa07c'],
+  ahmedabad:['#e6d3ad','#d9b27a','#c98f62','#efe0c0','#b9c2a4','#dca782','#c9b496'],
+  kochi:['#f1ead8','#a7cfc0','#e6c98a','#c9dbe0','#d99a7a','#b8cf9a','#e9d8c4'],
+  chandigarh:['#b9b4a8','#a8553f','#cfc9bb','#c2bdae','#b5654c','#dcd6c6'],
+  indore:['#e2b65e','#d98f6a','#e9dcc0','#a9c0a4','#cf9a86','#c4d0d6','#dcc08a'],
+  guwahati:['#cfe0c2','#e6d49a','#a8c8c4','#dba98a','#efe6d2','#b6c38a'],
+  bhubaneswar:['#e0b07a','#d4875e','#efdcb6','#b5cbb0','#e4c3a0','#c9a06c'],
+  varanasi:['#e0a85a','#c9704a','#e9cf9a','#d98a72','#b9c4b0','#d6b27c','#a86a4a']};
 /* upper kitchen wall: the two-tone oil paint every canteen has */
-export const KITCHEN={kolkata:'#8ad0ba',mumbai:'#94cfe0',delhi:'#f2cf86',hyderabad:'#a6dcb6',chennai:'#86c8ea',bengaluru:'#bfe0a6',lucknow:'#f0b0a2',pune:'#a2d0dc'};
+export const KITCHEN={kolkata:'#8ad0ba',mumbai:'#94cfe0',delhi:'#f2cf86',hyderabad:'#a6dcb6',chennai:'#86c8ea',bengaluru:'#bfe0a6',lucknow:'#f0b0a2',pune:'#a2d0dc',jaipur:'#f0b09a',ahmedabad:'#efd294',kochi:'#8fd0c0',chandigarh:'#c9d0cc',indore:'#f2d27c',guwahati:'#a9d69a',bhubaneswar:'#9ccbe0',varanasi:'#f3c477'};
 
 export const SHOPS={
   kolkata:[['সরকার ভাণ্ডার','SARKAR STORES'],['মিত্র মিষ্টান্ন ভাণ্ডার','SWEETS'],['ঘোষ মেডিকেল হল','GHOSH MEDICAL'],['বই ঘর','NEW & OLD BOOKS'],['দাস হার্ডওয়্যার','PAINT  PIPE  LOCK'],['চায়ের দোকান','TEA  BISCUIT'],['শাড়ি মহল','SAREE HOUSE'],['ভাই ভাই টেলার্স','TAILORS']],
@@ -30,9 +38,17 @@ export const SHOPS={
   chennai:[['முருகன் ஸ்டோர்ஸ்','MURUGAN STORES'],['டிகிரி காபி','DEGREE COFFEE'],['செல்வம் மெடிக்கல்','PHARMACY'],['லட்சுமி பட்டு','SILKS'],['பூ கடை','FLOWERS'],['மெஸ்','MEALS READY']],
   bengaluru:[['ಶ್ರೀ ಸ್ಟೋರ್ಸ್','PROVISIONS'],['ಫಿಲ್ಟರ್ ಕಾಫಿ','FILTER COFFEE'],['ದರ್ಶಿನಿ','IDLI  VADA  DOSA'],['ಗೌಡ ಮೆಡಿಕಲ್ಸ್','PHARMACY'],['ಹೂವಿನ ಅಂಗಡಿ','FLOWERS'],['ನಮ್ಮ ಮೊಬೈಲ್ಸ್','MOBILES']],
   lucknow:[['नवाब स्टोर्स','GENERAL STORE'],['चिकन हाउस','CHIKANKARI'],['गंज बुक डिपो','BOOKS'],['अवध मेडिकोज़','CHEMIST'],['मलाई मक्खन','SWEETS'],['शाही टेलर्स','SHERWANI']],
-  pune:[['गणेश स्टोर्स','KIRANA'],['अमृततुल्य चहा','TEA'],['जोशी मेडिकल','CHEMIST'],['मिसळ घर','MISAL PAV'],['वाचनालय','BOOKS  XEROX'],['सायकल मार्ट','CYCLES']]};
-export const BIRYANI={kolkata:['বিরিয়ানি','গরম খাবার'],mumbai:['गरमागरम जेवण','ऑर्डर तयार'],delhi:['गरम खाना','ऑर्डर तैयार'],hyderabad:['వేడి వేడి భోజనం','ఆర్డర్ రెడీ'],chennai:['சூடான உணவு','ஆர்டர் ரெடி'],bengaluru:['ಬಿಸಿ ಊಟ','ಆರ್ಡರ್ ರೆಡಿ'],lucknow:['गरम खाना','ऑर्डर तैयार'],pune:['गरम जेवण','ऑर्डर तयार']};
-export const ADS={kolkata:[['রাজহাঁস গেঞ্জি','আরামের রাজা','#b3202a','#fff3d0'],['কড়া চা','এক কাপেই তাজা','#1f6b45','#ffe27a'],['জোড়া হাতি সিমেন্ট','মজবুত ঘর','#1f4f8a','#fff']],def:[['हाथी छाप सीमेंट','मज़बूत घर','#1f4f8a','#ffffff'],['कड़क चाय','एक कप ताज़गी','#1f6b45','#ffe27a'],['मोर मसाले','स्वाद घर का','#b3202a','#fff3d0']],chennai:[['யானை சிமெண்ட்','உறுதி','#1f4f8a','#fff'],['மயில் மசாலா','சுவை','#b3202a','#fff3d0']],hyderabad:[['ఏనుగు సిమెంట్','బలం','#1f4f8a','#fff'],['నెమలి మసాలా','రుచి','#b3202a','#fff3d0']],bengaluru:[['ಆನೆ ಸಿಮೆಂಟ್','ಬಲ','#1f4f8a','#fff'],['ನವಿಲು ಮಸಾಲ','ರುಚಿ','#b3202a','#fff3d0']]};
+  pune:[['गणेश स्टोर्स','KIRANA'],['अमृततुल्य चहा','TEA'],['जोशी मेडिकल','CHEMIST'],['मिसळ घर','MISAL PAV'],['वाचनालय','BOOKS  XEROX'],['सायकल मार्ट','CYCLES']],
+  jaipur:[['राजपूताना स्टोर्स','GENERAL STORE'],['लहरिया साड़ी','SAREES'],['जयपुरी रज़ाई','QUILTS'],['घेवर भंडार','SWEETS'],['मोजड़ी घर','SHOES'],['पिंक सिटी मेडिकल','CHEMIST'],['कुल्हड़ चाय','TEA']],
+  ahmedabad:[['શ્રી કરિયાણા','GENERAL STORE'],['ફાફડા જલેબી','SNACKS'],['પટેલ મેડિકલ','CHEMIST'],['બાંધણી હાઉસ','SAREES'],['ચા ની કીટલી','TEA'],['શાહ જ્વેલર્સ','JEWELLERS']],
+  kochi:[['ശ്രീ സ്റ്റോഴ്സ്','GENERAL STORE'],['ചായക്കട','TEA SHOP'],['മലബാർ മെഡിക്കൽസ്','PHARMACY'],['കേരള സിൽക്സ്','TEXTILES'],['ബേക്കറി','BAKERY  COOL BAR'],['ഊണ് റെഡി','MEALS READY']],
+  chandigarh:[['ਸਿੰਘ ਸਟੋਰ','SINGH STORE'],['ਪੰਜਾਬੀ ਢਾਬਾ','DHABA'],['ਲੱਸੀ ਕਾਰਨਰ','LASSI'],['ਗਿੱਲ ਮੈਡੀਕਲ','CHEMIST'],['ਫੁਲਕਾਰੀ ਹਾਊਸ','PHULKARI'],['ਕਿਤਾਬ ਘਰ','BOOKS']],
+  indore:[['पोहा जलेबी','BREAKFAST'],['मालवा किराना','GENERAL STORE'],['सराफा ज्वेलर्स','JEWELLERS'],['नमकीन भंडार','NAMKEEN'],['होलकर मेडिकल','CHEMIST'],['गराडू सेंटर','SNACKS']],
+  guwahati:[['অসম ষ্টোৰ্চ','GENERAL STORE'],['চাহৰ দোকান','TEA HOUSE'],['মেখেলা চাদৰ','SILK'],['বৰুৱা ফাৰ্মাচী','PHARMACY'],['মাছৰ বজাৰ','FISH MARKET'],['কিতাপ ঘৰ','BOOKS']],
+  bhubaneswar:[['ଜଗନ୍ନାଥ ଷ୍ଟୋର','GENERAL STORE'],['ଛେନାପୋଡ଼','SWEETS'],['ଚା ଦୋକାନ','TEA'],['ସମ୍ବଲପୁରୀ ଶାଢ଼ୀ','SAREES'],['ଔଷଧ ଦୋକାନ','PHARMACY'],['ବହି ଘର','BOOKS']],
+  varanasi:[['काशी स्टोर्स','GENERAL STORE'],['बनारसी साड़ी','SILK SAREES'],['पान दरीबा','PAAN'],['लस्सी भंडार','LASSI'],['कचौड़ी गली','KACHORI'],['गंगा मेडिकल','CHEMIST'],['पुस्तक भवन','BOOKS']]};
+export const BIRYANI={kolkata:['বিরিয়ানি','গরম খাবার'],mumbai:['गरमागरम जेवण','ऑर्डर तयार'],delhi:['गरम खाना','ऑर्डर तैयार'],hyderabad:['వేడి వేడి భోజనం','ఆర్డర్ రెడీ'],chennai:['சூடான உணவு','ஆர்டர் ரெடி'],bengaluru:['ಬಿಸಿ ಊಟ','ಆರ್ಡರ್ ರೆಡಿ'],lucknow:['गरम खाना','ऑर्डर तैयार'],pune:['गरम जेवण','ऑर्डर तयार'],jaipur:['गरम खाना','ऑर्डर तैयार'],ahmedabad:['ગરમ જમવાનું','ઓર્ડર તૈયાર'],kochi:['ചൂടുള്ള ഊണ്','ഓർഡർ റെഡി'],chandigarh:['ਗਰਮ ਖਾਣਾ','ਆਰਡਰ ਤਿਆਰ'],indore:['गरम खाना','ऑर्डर तैयार'],guwahati:['গৰম খাদ্য','অৰ্ডাৰ সাজু'],bhubaneswar:['ଗରମ ଖାଦ୍ୟ','ଅର୍ଡର ପ୍ରସ୍ତୁତ'],varanasi:['गरम खाना','ऑर्डर तैयार']};
+export const ADS={kolkata:[['রাজহাঁস গেঞ্জি','আরামের রাজা','#b3202a','#fff3d0'],['কড়া চা','এক কাপেই তাজা','#1f6b45','#ffe27a'],['জোড়া হাতি সিমেন্ট','মজবুত ঘর','#1f4f8a','#fff']],def:[['हाथी छाप सीमेंट','मज़बूत घर','#1f4f8a','#ffffff'],['कड़क चाय','एक कप ताज़गी','#1f6b45','#ffe27a'],['मोर मसाले','स्वाद घर का','#b3202a','#fff3d0']],chennai:[['யானை சிமெண்ட்','உறுதி','#1f4f8a','#fff'],['மயில் மசாலா','சுவை','#b3202a','#fff3d0']],hyderabad:[['ఏనుగు సిమెంట్','బలం','#1f4f8a','#fff'],['నెమలి మసాలా','రుచి','#b3202a','#fff3d0']],bengaluru:[['ಆನೆ ಸಿಮೆಂಟ್','ಬಲ','#1f4f8a','#fff'],['ನವಿಲು ಮಸಾಲ','ರುಚಿ','#b3202a','#fff3d0']],ahmedabad:[['હાથી સિમેન્ટ','મજબૂત ઘર','#1f4f8a','#fff'],['મોર મસાલા','સ્વાદ ઘરનો','#b3202a','#fff3d0']],kochi:[['ആന സിമന്റ്','ഉറപ്പ്','#1f4f8a','#fff'],['മയിൽ മസാല','രുചി','#b3202a','#fff3d0']],chandigarh:[['ਹਾਥੀ ਸੀਮਿੰਟ','ਮਜ਼ਬੂਤ ਘਰ','#1f4f8a','#fff'],['ਮੋਰ ਮਸਾਲੇ','ਘਰ ਦਾ ਸੁਆਦ','#b3202a','#fff3d0']],guwahati:[['হাতী চিমেণ্ট','মজবুত ঘৰ','#1f4f8a','#fff'],['কড়া চাহ','একাপতে সতেজ','#1f6b45','#ffe27a']],bhubaneswar:[['ହାତୀ ସିମେଣ୍ଟ','ମଜବୁତ ଘର','#1f4f8a','#fff'],['ମୟୂର ମସଲା','ଘରର ସ୍ୱାଦ','#b3202a','#fff3d0']]};
 
 /* two-line shop board: local script on top, English under it */
 const BOARD=[['#a51d1d','#ffe9a8'],['#143f77','#ffffff'],['#f0b51e','#7a1010'],['#1b6a44','#fff3c0'],['#f4efe2','#a01515'],['#5b2368','#ffe08a'],['#d9531e','#fff6dc'],['#0f6f7d','#ffffff']];

@@ -31,6 +31,8 @@ export function setQuality(q){quality=q;const px=Math.min(devicePixelRatio||1,[.
   if(q){bloom=new T.UnrealBloomPass(new T.Vector2(4,4),.35,.7,1.15);comp.addPass(bloom)}comp.addPass(new T.OutputPass());
   grade=new T.ShaderPass({uniforms:{tDiffuse:{value:null},t:{value:0},n:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;uniform sampler2D tDiffuse;uniform float t,n;float r(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233))+t)*43758.5);}void main(){vec3 c=texture2D(tDiffuse,v).rgb;float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.08);c=mix(c,c*vec3(.93,1.,1.1),(1.-smoothstep(0.,.45,l))*.6*n);vec2 q=v-.5;c*=1.-dot(q,q)*.62;c+=(r(v)-.5)*.022;gl_FragColor=vec4(c,1.);}'});comp.addPass(grade);resize()}
 export const getQuality=()=>quality;
+/* one fresh picture of whatever is on screen */
+export function shot(){frame(.001,0);return canvas}
 export function resize(){if(!R)return;W=canvas.clientWidth||innerWidth;H=canvas.clientHeight||innerHeight;R.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();if(comp){comp.setPixelRatio(R.getPixelRatio());comp.setSize(W,H)}}
 
 /* ---------- the city around the kitchen ---------- */

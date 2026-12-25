@@ -29,3 +29,4 @@ Built with three.js and N8AO.
 - Baloo 2 fonts: SIL Open Font License 1.1.
 - three.js: MIT. N8AO: see its repository.
 - Song and voices in `assets/audio.json`: made with ElevenLabs, https://elevenlabs.io, on a free plan. The tabla and dhak loops were synthesised for this game.
+- Street maps for all 16 cities: © OpenStreetMap contributors (ODbL), through OpenFreeMap tiles. Gujarati, Gurmukhi, Malayalam and Odia lettering: Baloo family by Ek Type (OFL).

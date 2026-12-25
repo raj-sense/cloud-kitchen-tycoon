@@ -25,6 +25,7 @@ function award(k){if(S.awards[k])return;S.awards[k]=S.day;news('Award: '+AWARDS[
 const bump=(t,c,w)=>Math.exp(-((t-c)**2)/(2*w*w));
 const curve=t=>.22+1.0*bump(t,13.2*60,48)+1.35*bump(t,20.4*60,66)+.35*bump(t,17*60,50);
 let area=0;const areaCalc=()=>{area=0;for(let t=NUM.service.openHour*60;t<NUM.service.closeHour*60;t++)area+=curve(t)};
+const rule=c=>RULES[c]||{},wk=()=>S&&S.mode==='week'&&S.week?S.week.m:{},wkDay=c=>(S.day-1)%7>4?rule(c).we||1:rule(c).wd||1;
 const weekday=()=>[.88,.88,.92,.97,1.15,1.3,1.32][(S.day-1)%7];
 const DAYN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const ev=(k,city)=>S.ev.find(e=>e.k===k&&(!e.city||!city||e.city===city));
@@ -35,21 +36,22 @@ const cityPrice=(p,c)=>Math.round(p*NUM.cities[c].wealth/5)*5;
 const worth=(b,d,c)=>d.price*NUM.cities[c].wealth*(1+NUM.cuisines[b.cu].brandPow*b.eq/100);
 function menuIn(b,K){return MENU(b.cu).filter(d=>b.menu[d.id]&&b.menu[d.id].on&&stationsFor(K,d.st).some(i=>!i.broken))}
 function priceF(b,K,m){if(!m.length)return 0;const r=sum(m,d=>cityPrice(b.menu[d.id].p,K.city)/worth(b,d,K.city))/m.length;
-  return clamp(Math.pow(r,-NUM.cuisines[b.cu].priceSense),.02,1.5)}
+  return clamp(Math.pow(r,-NUM.cuisines[b.cu].priceSense*(rule(K.city).sens||1)),.02,1.5)}
+const vegMix=(c,m)=>{const q=rule(c).meat;if(!q)return 1;const v=m.filter(isVeg).length/m.length;return q+(1.12-q)*v};
 /* expected orders per normal day for a brand in one kitchen */
 function potential(b,K,m=menuIn(b,K)){
   if(!m.length||!b.live[K.id])return 0;
   const c=NUM.cuisines[b.cu],C=cityNum(K),st=cityOf(b,K.city);
   const taste=CITIES[K.city].taste[b.cu]??1;
   const aw=clamp(st.aw+(st.boost>=S.day?.05:0)+[0,.03,.08,.15][b.ads],0,1.1);
-  const conv=clamp((b.rating-2.4)/1.9,.05,1.25)*(.62+.095*Math.min(m.length,4))*(1+b.disc/100*2.2);
+  const conv=clamp((b.rating-(rule(K.city).picky&&b.cu==='biryani'?3.3:2.4))/(rule(K.city).picky&&b.cu==='biryani'?1:1.9),.05,1.25)*(.62+.095*Math.min(m.length,4))*(1+b.disc/100*2.2*(rule(K.city).disc||1));
   const rivals=S.brands.filter(o=>o.live[K.id]&&o.cu===b.cu).length;
-  return c.market*AREA_REACH[K.area||0]*C.demand*taste*aw*conv*priceF(b,K,m)*NUM.service.demandAll/Math.pow(rivals,.75)*pull(b,K)*slack(K.city)*(ev('veg',K.city)?.55+.85*m.filter(isVeg).length/m.length:1);
+  return c.market*AREA_REACH[K.area||0]*C.demand*taste*aw*conv*priceF(b,K,m)*NUM.service.demandAll/Math.pow(rivals,.75)*pull(b,K)*slack(K.city)*(ev('veg',K.city)?.55+.85*m.filter(isVeg).length/m.length:1)*vegMix(K.city,m)*(wk().demand||1);
 }
 /* ---------- rivals ---------- */
 const rivalsIn=c=>S.rivals.filter(r=>r.city===c),atWar=r=>r.war>=S.day;
 const press=(r,b,K)=>r.s*(r.cu===b.cu?1:.2)*(r.area===(K.area||0)?1:.5)*(atWar(r)?1.8:1);
-const pull=(b,K)=>1.14/(1+NUM.costs.rivalPull*sum(rivalsIn(K.city),r=>press(r,b,K))*(1-b.eq/180));
+const pull=(b,K)=>1.14/(1+NUM.costs.rivalPull*(rule(K.city).loyal||1)*sum(rivalsIn(K.city),r=>press(r,b,K))*(1-b.eq/180));
 function addRival(city,cu,area){const used=S.rivals.filter(r=>r.city===city),opts=RIVALS.filter(r=>!used.some(u=>u.n===r[0])&&(!cu||r[1]===cu)),q=pick(opts.length?opts:RIVALS.filter(r=>!used.some(u=>u.n===r[0])));if(!q)return;const free=[0,1,2,3,4].filter(i=>!used.some(u=>u.area===i));if(!free.length)return;const r={id:id(),n:q[0],cu:q[1],col:q[2],city,area:free.includes(area)?area:pick(free),s:rnd(.28,.5),war:0,hit:0};S.rivals.push(r);return r}
 function seedRivals(){S.rivals=[];for(const c in CITIES){const top=Object.entries(CITIES[c].taste).sort((a,b)=>b[1]-a[1])[0][0];addRival(c,S.brands[0]?S.brands[0].cu:top);addRival(c,top)}}
 const buyout=r=>Math.round((NUM.costs.buyoutBase+NUM.costs.buyoutSize*r.s)*NUM.cities[r.city].demand/1000)*1000,undercutCost=r=>Math.round(NUM.costs.undercut*(1+r.s*2)*NUM.cities[r.city].demand/500)*500;
@@ -63,8 +65,8 @@ function rivalDay(){for(const r of S.rivals){const Ks=S.kitchens.filter(K=>K.cit
 const rivalOrders=r=>Math.round(NUM.cuisines[r.cu].market*NUM.cities[r.city].demand*(CITIES[r.city].taste[r.cu]??1)*r.s*.62*(atWar(r)?1.35:1));
 const share=(b,p)=>!b.plat[p]?0:p==='own'?.4*b.eq/100:PLAT[p].share;
 const loadF=K=>{const cooks=K.staff.filter(w=>w.role==='cook').length||.5;return clamp(1.35-K.orders.length/(cooks*7+6),.12,1)};
-function dayMult(K){let m=weekday();if(ev('fest',K.city))m*=1.45;if(ev('match'))m*=1.2;if(ev('rain',K.city))m*=1.12;return m}
-const nowMult=K=>{let m=weekday();if(ev('fest',K.city))m*=1.45;if(ev('match')&&S.t>18.5*60)m*=1.5;if(raining(K))m*=1.3;return m};
+function dayMult(K){let m=weekday()*wkDay(K.city);if(ev('fest',K.city))m*=rule(K.city).fest||1.45;if(ev('match'))m*=1.2;if(ev('rain',K.city))m*=1.12;return m}
+const nowMult=K=>{let m=weekday()*wkDay(K.city)*(S.t%1440>=1290?rule(K.city).late||1:rule(K.city).early||1);if(ev('fest',K.city))m*=rule(K.city).fest||1.45;if(ev('match')&&S.t>18.5*60)m*=1.5;if(raining(K))m*=1.3;return m};
 
 /* ---------- costs ---------- */
 const slack=c=>(ev('dry',c)?ev('dry',c).f:1)*(ev('sunk',c)?.6:1);
@@ -124,8 +126,8 @@ function move(K,i,x,y,r){const e=canPlace(K,i.t,x,y,r,i.id);if(e)return e;i.x=x;
 function expand(K){const n=LEVELS[K.level+1];if(!n)return'This is the largest unit';if(S.cash<n.p)return'Not enough cash';money('build',-n.p);K.level++;relayout(K);news(areaN(K)+' kitchen expanded to '+n.w+' by '+n.h+' tiles','good');return''}
 
 /* ---------- staff ---------- */
-const wageFor=(role,skill,c)=>Math.round(NUM.costs[ROLES[role].w]*NUM.cities[c].wage*(.65+.7*skill/100)/10)*10;
-function person(role,c,skill=ri(28,78)){return{id:id(),n:pick(NAMES)+' '+pick(LAST),role,skill,wage:wageFor(role,skill,c),look:ri(0,9999)}}
+const wageFor=(role,skill,c)=>Math.round(NUM.costs[ROLES[role].w]*NUM.cities[c].wage*(wk().wage||1)*(.65+.7*skill/100)/10)*10;
+function person(role,c,skill=Math.min(95,ri(28,78)+(rule(c).skill||0))){return{id:id(),n:pick(NAMES)+' '+pick(LAST),role,skill,wage:wageFor(role,skill,c),look:ri(0,9999)}}
 function candidates(K){K.cand=['cook','cook','helper','packer','cleaner','mechanic','cook','helper'].map(r=>person(r,K.city))}
 function hire(K,p){const f=freeSpot(K,cx(K),Y1-1);K.staff.push({...p,x:f[0],y:f[1],dir:1,energy:100,mood:65,steps:[],job:null,th:[],done:0,since:S.day,cd:0});K.cand=K.cand.filter(c=>c.id!==p.id);emit('staff')}
 function fire(K,w){drop(K,w);K.staff=K.staff.filter(x=>x!==w);emit('staff')}
@@ -225,7 +227,7 @@ function complete(K,o,at){const b=brand(o.b);K.orders=K.orders.filter(x=>x!==o);
   const fair=sum(o.lines,l=>worth(b,DISHES[l.d],K.city)),ratio=o.amt/fair;
   const spill=R()<[.09,.02,.01][b.pack]*(raining(K)?2.2:1)*(d.icon==='curry'||d.icon==='cup'?1.6:1);
   const lateBy=o.bulk?Math.max(0,(at-o.bulk)):Math.max(0,T0-NUM.service.lateAfter);
-  let s=2.2+q/100*3.05-lateBy/NUM.service.lateStar-Math.max(0,ratio-1.04)*3.2+(b.pack===2?.18:0)-(spill?1.3:0)+rnd(-.4,.4);const st=clamp(Math.round(s),1,5);
+  let s=2.2+q/100*3.05-lateBy/NUM.service.lateStar-Math.max(0,ratio-1.04)*3.2+(b.pack===2?.18:0)-(spill?1.3:0)-(wk().critic&&q<60?1:0)+rnd(-.4,.4);const st=clamp(Math.round(s),1,5);
   const why=spill?'spill':lateBy>6?'late':ratio>1.18?'price':q<52?'bad':st>=5&&b.pack===2&&R()<.4?'box':st>=4?'good':'ok';
   money('sales',o.amt,K);const cm=o.bulk?0:o.amt*commission(b,o.pl)/100;money('comm',-cm,K);if(o.pl==='own'&&!o.bulk)money('ride',-NUM.costs.ownRide,K);money('pack',-packCost(b)*(o.bulk?o.lines.length*.5:1),K);
   f.orders++;f.stars+=st;f.n++;if(lateBy>0)f.late++;S.total++;K.done++;K.today.o++;K.today.s+=o.amt;
@@ -240,7 +242,7 @@ function cancel(K,o){const b=brand(o.b);K.staff.forEach(w=>{if(w.job&&(w.job.o==
   if(b){b.rating+=(1-b.rating)/50;b.reviews.unshift({s:1,m:'Cancelled after more than an hour. Never again.',d:S.day,t:Math.floor(S.t),c:K.city});b.today.why.late=(b.today.why.late||0)+1}}
 const setPh=(r,ph,d)=>{r.ph=ph;r.p=0;r.d=d};
 const flooded=K=>{const e=ev('rain',K.city);return !!(e&&e.heavy&&raining(K))};
-function stepRiders(K,dt){const slow=flooded(K)?1.75:raining(K)?1.35:1;
+function stepRiders(K,dt){const slow=(flooded(K)?1.75:raining(K)?1.35:1)*(S.t%1440>=1080&&S.t%1440<1260?rule(K.city).rush||1:1);
   K.orders.forEach(o=>{if(!o.rider&&o.lines.every(l=>l.s>=3)){o.rider=1;const used=new Set(K.riders.map(r=>r.slot));let s=0;while(used.has(s))s++;K.riders.push({id:id(),o:o.id,pl:o.pl,slot:s,ph:'far',p:0,d:rnd(1,5)*slow,w:0,look:ri(0,999)})}});
   for(const r of K.riders){r.p+=dt/r.d;if(r.ph==='wait'){r.w+=dt;const o=K.orders.find(o=>o.id===r.o);if(!o){setPh(r,'back',.8);continue}if(o.s==='shelf'){o.s='out';r.has=1;setPh(r,'back',.8);
         const ride=NUM.service.rideBase*cityNum(K).traffic*slow*rnd(.65,1.35)*(has('fleet')?.85:1);K.out.push({o,at:now()+ride+1.5})}continue}
@@ -267,15 +269,16 @@ function plan(K){const need={};let fore=has('forecast')?dayMult(K)*1.12:1.25;
   S.brands.forEach(b=>{const m=MENU(b.cu).filter(d=>b.menu[d.id].on&&stationsFor(K,d.st).length);if(!m.length||b.paused)return;const p=potential(b,K,m)*(share(b,'a')+share(b,'b')+share(b,'own'))*1.83/m.length;m.forEach(d=>{for(const g in d.ing)need[g]=(need[g]||0)+d.ing[g]*p*fore*S.buffer})});
   for(const g in need)need[g]=Math.ceil(need[g]+4);const f=(c,cap)=>{const l=Object.keys(need).filter(g=>!!ING[g].cold===c),t=sum(l,g=>need[g]);if(t>cap)l.forEach(g=>need[g]=Math.floor(need[g]*cap/t));return t/cap};
   K.full=[f(true,capCold(K)),f(false,capDry(K))];return need}
-function restock(K){K.par=plan(K);let c=0;for(const g in K.par){const q=(K.par[g]-(K.stock[g]||0))*(ev('stop')?.35:1);if(q>0){K.stock[g]=(K.stock[g]||0)+q;c+=q*ingPrice(g)*(hub(K)?1-NUM.costs.hubSave/100:1)}}money('ingr',-c,K);K.lastBuy=c;K.used={};K.lost=0;K.courier={}}
-function spoil(K){let v=0;for(const g in K.stock){const i=ING[g],q=K.stock[g];if(q<=0)continue;const x=q*Math.min(1,1/i.life*(i.cold?1.25:1));K.stock[g]=q-x;v+=x*ingPrice(g)}S.fin[S.fin.length-1].waste+=v}
+const localIng=(K,g)=>ingPrice(g)*(rule(K.city).far||1)*(g==='fish'?rule(K.city).fish||1:1);
+function restock(K){K.par=plan(K);let c=0;const wet=rule(K.city).cut&&ev('rain',K.city)?rule(K.city).cut:1;for(const g in K.par){const q=(K.par[g]-(K.stock[g]||0))*(ev('stop')?.35:1)*wet;if(q>0){K.stock[g]=(K.stock[g]||0)+q;c+=q*localIng(K,g)*(hub(K)?1-NUM.costs.hubSave/100:1)}}money('ingr',-c,K);K.lastBuy=c;K.used={};K.lost=0;K.courier={}}
+function spoil(K){let v=0;for(const g in K.stock){const i=ING[g],q=K.stock[g];if(q<=0)continue;const x=q*Math.min(1,1/Math.max(1,i.life-(i.cold&&wk().spoil?1:0))*(i.cold?1.25:1));K.stock[g]=q-x;v+=x*ingPrice(g)}S.fin[S.fin.length-1].waste+=v}
 const rent=K=>NUM.cities[K.city].rent*AREA_RENT[K.area||0]*lvl(K).r;
 const power=K=>sum(K.items,i=>(EQ[i.t].pw||0))*NUM.costs.powerUnit*10+120+sum(K.items,i=>i.use0?0:0);
 const net=f=>sum(FKEYS,k=>f[k]), op=f=>net(f)-f.build;
 const value=()=>S.cash-S.loan+sum(S.kitchens,K=>sum(K.items,resale))+Math.max(0,sum(S.fin.slice(-8,-1),op)/Math.max(1,S.fin.slice(-8,-1).length))*60+sum(S.brands,b=>b.eq*2500+brandDaily(b)*1500);
 function endDay(){const f=S.fin[S.fin.length-1];
   S.kitchens.forEach(K=>{K.orders.slice().forEach(o=>cancel(K,o));K.out.forEach(x=>complete(K,x.o,x.at));K.out=[];K.riders=[];
-    money('wage',-sum(K.staff,w=>w.wage)-(K.mgr?NUM.costs.wageManager*NUM.cities[K.city].wage:0),K);money('rent',-rent(K),K);money('power',-power(K),K);spoil(K);K.hist.push(K.today);if(K.hist.length>60)K.hist.shift();K.today={o:0,s:0,p:0};
+    money('wage',-sum(K.staff,w=>w.wage)-(K.mgr?NUM.costs.wageManager*NUM.cities[K.city].wage:0),K);money('rent',-rent(K)*(wk().rent||1),K);money('power',-power(K),K);spoil(K);K.hist.push(K.today);if(K.hist.length>60)K.hist.shift();K.today={o:0,s:0,p:0};
     const deco=Math.min(16,sum(K.items,i=>EQ[i.t].mood||0)*1.6),cl=clean(K);
     [...K.staff].forEach(w=>{drop(K,w);if(w.temp)return;const base=wageFor(w.role,w.skill,K.city),h=sum(Object.values(K.heat),x=>x)/Object.keys(K.heat).length;
       const target=clamp(56+deco+(w.wage/base-1)*110-h*3.2-(cl<50?8:0)-(K.items.some(i=>EQ[i.t].rest)?0:9)-(w.energy<15?8:0),0,100);w.mood+=(target-w.mood)*.35;w.energy=100;w.steps=[];
@@ -298,8 +301,10 @@ function endDay(){const f=S.fin[S.fin.length-1];
 function unlock(k){S.res[k]=S.day;S.rnow=null;S.rprog=0;news('Research done: '+RESEARCH[k].n,'good');emit('research',k);const n=Object.keys(RESEARCH).find(r=>!S.res[r]&&(!RESEARCH[r].need||S.res[RESEARCH[r].need]));if(n&&S.rfund)S.rnow=n}
 function morning(){
   const cs=[...new Set(S.kitchens.map(k=>k.city))];
-  cs.forEach(c=>{if(R()<CITIES[c].rain){const a=pick([12,18.5,19.5])*60;const heavy=R()<({mumbai:.35,kolkata:.3,chennai:.3,bengaluru:.25}[c]||.1);S.ev.push({k:'rain',city:c,until:S.day,a,b:a+rnd(90,200),heavy});news(heavy?'Cloudburst warning for '+CITIES[c].n+'. Roads will be waterlogged and rides very slow':'Rain expected in '+CITIES[c].n+' today. More orders, slower rides',heavy?'bad':undefined)}});
-  if(S.day>4&&R()<.42){const K=pick(S.kitchens),b=pick(S.brands.filter(b=>b.live[K.id]))||S.brands[0],c=K.city,cn=CITIES[c].n,k=pick(['match','fest','onion','cut','inspect','inspect','influ','bulk','bulk','poach','deal','veg']);
+  cs.forEach(c=>{if(R()<(wk().rain||CITIES[c].rain)){const a=pick([12,18.5,19.5])*60;const heavy=R()<({mumbai:.35,kolkata:.3,chennai:.3,bengaluru:.25}[c]||rule(c).heavy||.1);S.ev.push({k:'rain',city:c,until:S.day,a,b:a+rnd(90,200),heavy});news(heavy?'Cloudburst warning for '+CITIES[c].n+'. Roads will be waterlogged and rides very slow':'Rain expected in '+CITIES[c].n+' today. More orders, slower rides',heavy?'bad':undefined)}});
+  const todays=S.mode==='week'?(S.week.cal[S.day]||[]).concat(wk().festDay===S.day?['fest']:[]):S.day>4&&R()<.42?[pick(['match','fest','onion','cut','inspect','inspect','influ','bulk','bulk','poach','deal','veg'])]:[];
+  if(S.mode!=='week'&&S.day>4&&!todays.includes('bulk')){const q=S.kitchens.find(K=>rule(K.city).bulk);if(q&&R()<rule(q.city).bulk)todays.push('bulk')}
+  for(const k of todays){const K=k==='bulk'&&S.kitchens.find(K=>rule(K.city).bulk&&R()<.6)||pick(S.kitchens),b=pick(S.brands.filter(b=>b.live[K.id]))||S.brands[0],c=K.city,cn=CITIES[c].n;
     if(k==='veg'&&!ev('veg',c)){S.ev.push({k,city:c,until:S.day+2});news(VEGDAYS[c]+' in '+cn+'. For three days vegetarian menus gain and meat-heavy ones lose orders')}
     if(k==='match'){S.ev.push({k,until:S.day});news('India plays tonight. Expect a dinner surge everywhere')}
     if(k==='fest'){festival(c)}
@@ -311,7 +316,7 @@ function morning(){
     if(k==='poach'&&K.staff.length){const w=K.staff.reduce((a,b)=>b.skill>a.skill?b:a);offer(k,w.n+' has another offer','A rival in '+cn+' offered 18% more. '+w.n.split(' ')[0]+' is your most skilled person there.',{kid:K.id,w:w.id},['Match it (₹'+Math.round(w.wage*1.18)+' a day)','Let them go'])}
     if(k==='deal'&&!ev('deal'))offer(k,'Wholesaler wants your business','Pay a deposit now and every ingredient costs 12% less for the next ten days.',{p:Math.round(3000+sum(S.kitchens,K=>K.lastBuy||0)*.45)},['Sign','Not now'])}
   S.kitchens.forEach(restock);trouble()}
-function festival(c){if(ev('fest',c))return;S.ev.push({k:'fest',city:c,until:S.day+3});news(FEST[c]+' has started in '+CITIES[c].n+'. Orders up 45% for four days','good')}
+function festival(c){if(ev('fest',c))return;S.ev.push({k:'fest',city:c,until:S.day+3});news(FEST[c]+' has started in '+CITIES[c].n+'. Orders up '+Math.round(((rule(c).fest||1.45)-1)*100)+'% for four days','good')}
 /* ---------- investors ---------- */
 const nextRound=()=>ROUNDS[S.round||0],roundCash=()=>{const r=nextRound();return r?Math.round(value()*r.pct/(100-r.pct)*r.x*(S.trust||1)/50000)*50000:0};
 const canRaise=()=>{const r=nextRound();return r?S.board?'Meet your current investors’ target first':S.kitchens.length<2?'Investors want to see two kitchens':value()<r.at?'Company must be worth '+inr(r.at)+' first':'':'No more rounds to raise'};
@@ -367,7 +372,7 @@ const stat={
   love:()=>Math.max(0,...S.brands.map(b=>b.eq)),aov:()=>Math.max(0,...S.brands.map(b=>{const h=b.hist[b.hist.length-1];return h&&h.o>=10?h.s/h.o:0})),
   profit:()=>S.fin.length>1?Math.max(0,...S.fin.slice(0,-1).map(op)):0,units:()=>S.kitchens.length,kitchens:()=>new Set(S.kitchens.map(k=>k.city)).size,value:()=>value()};
 const goals=()=>MODES[S.mode].goals.map(([k,v,t])=>({k,v,t,now:stat[k](),ok:stat[k]()>=v-1e-9}));
-function checkGoals(){const m=MODES[S.mode];if(S.over||!m.goals.length)return;if(goals().every(g=>g.ok)){S.over='won';emit('end','won');return}
+function checkGoals(){const m=MODES[S.mode];if(S.mode==='week'){if(!S.over&&S.day>14){S.over='week';S.week.score=weekScore();emit('end','week')}else if(!S.over&&S.cash<-350000){S.over='broke';emit('end','broke')}return}if(S.over||!m.goals.length)return;if(goals().every(g=>g.ok)){S.over='won';emit('end','won');return}
   if(S.day>m.days){S.over='time';emit('end','time');return}
   if(S.cash<-150000&&!S.warned){S.warned=1;news('You are ₹1.5 lakh overdrawn. The bank is calling','bad')}
   if(S.cash<-350000){S.over='broke';emit('end','broke')}}
@@ -386,11 +391,13 @@ function addBrand(o){const m={};MENU(o.cu).forEach((d,i)=>m[d.id]={on:i<4,p:d.pr
 const brandFee=()=>S.brands.length?25000+S.brands.length*15000:0;
 function launch(o){const f=brandFee();if(S.cash<f)return'Not enough cash';if(f)money('ads',-f);const b=addBrand(o);S.kitchens.forEach(K=>{b.live[K.id]=true});S.kitchens.forEach(K=>{cityOf(b,K.city);const p=plan(K);K.par=p;for(const g in p)if(!(K.stock[g]>0)){K.stock[g]=p[g];money('ingr',-p[g]*ingPrice(g))}});
   S.kitchens.forEach(K=>{if(S.brands.filter(b=>b.live[K.id]).length>=3)award('multi')});news(b.n+' is live on the apps','good');return b}
-function start(mode,o){const m=MODES[mode];areaCalc();gridCache={};
-  S={v:1,mode,ids:0,no:1000,day:1,t:10*60+40,cash:m.cash,loan:m.loan,company:o.company||o.n,kitchens:[],brands:[],fin:[blank()],res:{},rnow:null,rprog:0,rfund:0,awards:{},news:[],ev:[],offers:[],grade:{},hubs:{},reserve:100000,rivals:[],guide:0,buffer:1.1,cur:0,total:0,over:null,autoTech:true};
+function start(mode,o){let m=MODES[mode],W=null;if(mode==='week'){const p=weekPlan(o.w);W={w:p.w,m:Object.assign({},...p.tw.map(t=>t[2])),tw:p.tw.map(t=>[t[0],t[1]]),cal:p.cal,beat:o.beat||0};o={...o,city:p.city,cu:p.cu};m={...m,cash:W.m.cash||m.cash}}areaCalc();gridCache={};
+  S={v:1,mode,ids:0,no:1000,day:1,t:10*60+40,cash:m.cash,loan:m.loan,company:o.company||o.n,kitchens:[],brands:[],fin:[blank()],res:{},rnow:null,rprog:0,rfund:0,awards:{},news:[],ev:[],offers:[],grade:{},hubs:{},reserve:100000,rivals:[],guide:0,buffer:1.1,cur:0,total:0,over:null,autoTech:true,cv:2};if(W)S.week=W;
   Object.keys(ING).forEach(g=>S.grade[g]=1);if(mode==='free')Object.keys(RESEARCH).forEach(r=>S.res[r]=1);
-  const b=addBrand(o),K=addKitchen(o.city,o.cu,true);b.live[K.id]=true;cityOf(b,o.city);seedRivals();restock(K);news(o.n+' opens in '+CITIES[o.city].area+', '+CITIES[o.city].n,'good');return S}
-function load(j){areaCalc();gridCache={};S=j;S.hubs=S.hubs||{};S.reserve=S.reserve??100000;S.guide=S.guide??0;S.kitchens.forEach(K=>{K.area=K.area||0;K.mgr=!!K.mgr});S.kitchens.forEach(K=>{relayout(K)});if(!S.rivals)seedRivals();return S}
+  const b=addBrand(o),K=addKitchen(o.city,o.cu,true);b.live[K.id]=true;cityOf(b,o.city);if(W)cityOf(b,o.city).aw=.45;seedRivals();if(wk().rivals)S.rivals.forEach(r=>r.s=Math.min(1,r.s*wk().rivals));restock(K);news(o.n+' opens in '+CITIES[o.city].area+', '+CITIES[o.city].n,'good');return S}
+function load(j){areaCalc();gridCache={};S=j;S.hubs=S.hubs||{};S.reserve=S.reserve??100000;S.guide=S.guide??0;S.kitchens.forEach(K=>{K.area=K.area||0;K.mgr=!!K.mgr});S.kitchens.forEach(K=>{relayout(K)});if(!S.rivals)seedRivals();else if(!S.cv)for(const c of['jaipur','ahmedabad','kochi','chandigarh','indore','guwahati','bhubaneswar','varanasi'])if(!S.rivals.some(r=>r.city===c)){const top=Object.entries(CITIES[c].taste).sort((a,b)=>b[1]-a[1])[0][0];addRival(c,S.brands[0].cu);addRival(c,top)}S.cv=2;return S}
+/* weekly challenge score: 14 days of profit, scaled by how much people like you */
+const weekScore=()=>{const p=sum(S.fin.slice(0,-1).slice(-14),op);return Math.round(p*(p>0?S.brands[0].rating/4:1))};
 
 function step(dt){S.t+=dt;for(const K of S.kitchens)stepKitchen(K,dt);inspections();
   if(S.t>=NUM.service.closeHour*60&&(S.t>25.5*60||S.kitchens.every(K=>!K.orders.length&&!K.out.length&&!K.riders.length)))endDay();}
@@ -421,5 +428,5 @@ function manage(K){const h=K.hist.slice(-3);if(!h.length)return;const n=Math.max
   const nx=LEVELS[K.level+1];if(nx&&(full||n>62*(K.level+1))&&S.cash-nx.p>S.reserve*1.5&&n>34*(K.level+1)&&!expand(K))log.push('expanded the unit');
   K.mlog=log.length?log.join(', '):'nothing needed changing';K.mday=S.day}
 const callCost=i=>Math.round(NUM.costs.tech+EQ[i.t].p*.05);
-return{nextRound,roundCash,canRaise,raise,festival,rivalsIn,atWar,buyout,undercutCost,buyRival,undercut,rivalOrders,pull,areaN,hub,freeAreas,unitCost,openUnit,closeUnit,openHub,hubCost,loanMax,manage,hooks,start,load,step,PLAT,FKEYS,X0,Y1,y0,cx,lvl,fp,inr,clock,DAYN,has,ev,raining,flooded,powerCut,potential,share,menuIn,cityPrice,worth,saving,bulk,ingPrice,dishCost,packCost,commission,stationsFor,itemAt,inside,isPass,canPlace,place,autoplace,sell,resale,move,expand,hire,fire,train,wageFor,candidates,brand,capCold,capDry,clean,rent,power,net,op,value,brandDaily,addBrand,launch,brandFee,answer,goals,loan,callTech,callCost,now,plan,cityOf,key,unlock,areaCalc,news,weekday,dayMult,loadF};
+return{rule,weekScore,nextRound,roundCash,canRaise,raise,festival,rivalsIn,atWar,buyout,undercutCost,buyRival,undercut,rivalOrders,pull,areaN,hub,freeAreas,unitCost,openUnit,closeUnit,openHub,hubCost,loanMax,manage,hooks,start,load,step,PLAT,FKEYS,X0,Y1,y0,cx,lvl,fp,inr,clock,DAYN,has,ev,raining,flooded,powerCut,potential,share,menuIn,cityPrice,worth,saving,bulk,ingPrice,dishCost,packCost,commission,stationsFor,itemAt,inside,isPass,canPlace,place,autoplace,sell,resale,move,expand,hire,fire,train,wageFor,candidates,brand,capCold,capDry,clean,rent,power,net,op,value,brandDaily,addBrand,launch,brandFee,answer,goals,loan,callTech,callCost,now,plan,cityOf,key,unlock,areaCalc,news,weekday,dayMult,loadF};
 })();

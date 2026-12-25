@@ -8,14 +8,13 @@ async function readJson(url,tick){const r=await fetch(url);if(!r.ok)throw new Er
   const rd=r.body.getReader(),parts=[];for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);tick(value.length)}
   return JSON.parse(await new Blob(parts).text())}
 export async function load(progress){
-  let got=0;const total0=9e5;let total=total0+33e6;const tick=n=>{got+=n;progress(Math.min(.86,got/total*.86),'Bringing in the kitchen')};
-  idx=await readJson('assets/index.json',tick);total=total0+2e6+idx.packs.reduce((a,b)=>a+b,0);
-  const q=idx.packs.map((_,i)=>i);await Promise.all([0,1,2,3].map(async()=>{while(q.length){const i=q.shift();Object.assign(raw,await readJson('assets/pack'+i+'.json',tick))}}));
-  A.maps=await readJson('assets/maps.json',tick);
+  let got=0;const total0=9e5;let total=total0+18e6;const tick=n=>{got+=n;progress(Math.min(.86,got/total*.86),'Bringing in the kitchen')};
+  idx=await readJson('assets/index.json',tick);total=total0+idx.packs.reduce((a,b)=>a+b,0);
+  const q=idx.packs.map((_,i)=>i);await Promise.all([0,1,2,3].map(async()=>{while(q.length){const i=q.shift();Object.assign(raw,await readJson('assets/core'+i+'.json',tick))}}),city('kolkata'));
   progress(.87,'Unpacking textures');
   const names=Object.keys(raw).filter(k=>k.startsWith('t/'));let n=0;
   const next=async()=>{while(names.length){const k=names.pop();await tex(k.slice(2));n++;if(n%12===0)progress(.87+.06*n/(n+names.length),'Unpacking textures')}};await Promise.all([1,2,3,4,5,6].map(next));
-  const RG={bengali:'U+0964-0965,U+0980-09FF,U+200C-200D,U+25CC',devanagari:'U+0900-097F,U+200C-200D,U+20B9,U+25CC',tamil:'U+0B80-0BFF,U+200C-200D,U+25CC',telugu:'U+0C00-0C7F,U+200C-200D,U+25CC',kannada:'U+0C80-0CFF,U+200C-200D,U+25CC',latin:'U+0000-00FF,U+2013-2019'};
+  const RG={bengali:'U+0964-0965,U+0980-09FF,U+200C-200D,U+25CC',devanagari:'U+0900-097F,U+200C-200D,U+20B9,U+25CC',tamil:'U+0B80-0BFF,U+200C-200D,U+25CC',telugu:'U+0C00-0C7F,U+200C-200D,U+25CC',kannada:'U+0C80-0CFF,U+200C-200D,U+25CC',gujarati:'U+0A80-0AFF,U+200C-200D,U+25CC',gurmukhi:'U+0A00-0A7F,U+200C-200D,U+25CC',malayalam:'U+0D00-0D7F,U+200C-200D,U+25CC',oriya:'U+0B00-0B7F,U+200C-200D,U+25CC',latin:'U+0000-00FF,U+2013-2019'};
   await Promise.all(Object.keys(RG).map(async k=>{const d=raw['f/'+k];if(!d)return;try{const f=new FontFace('Desi',bytes(d),{weight:'700',unicodeRange:RG[k]});await f.load();document.fonts.add(f)}catch(e){}}));
   progress(.94,'Setting up the equipment');
   const L=new T.GLTFLoader(),parse=k=>new Promise((ok,no)=>L.parse(bytes(raw[k]).buffer,'',ok,no));
@@ -28,6 +27,13 @@ export async function load(progress){
   for(const k of['night','day','dusk']){const t=new T.RGBELoader().parse(bytes(raw['hdr/'+k]).buffer);const d=new T.DataTexture(t.data,t.width,t.height,T.RGBAFormat,t.type);d.mapping=T.EquirectangularReflectionMapping;d.minFilter=d.magFilter=T.LinearFilter;d.flipY=true;d.needsUpdate=true;A.hdr[k]=d}
   for(const k in raw)delete raw[k];
 }
+/* city maps arrive one at a time; the rest follow quietly once the game is running */
+A.maps={};const wait={};
+export function city(c){return A.maps[c]?Promise.resolve():wait[c]||(wait[c]=readJson('assets/map_'+c+'.json',()=>{}).then(m=>{A.maps[c]=m}).catch(e=>{delete wait[c];throw e}))}
+/* second pass: swap the small starter textures for the full ones, a few at a time so play stays smooth */
+export async function sharpen(go){const nap=ms=>new Promise(r=>setTimeout(r,ms));for(const c in CITIES)await city(c).catch(()=>{});
+  for(let i=0;i<idx.hi.length;i++){while(!go()||document.hidden)await nap(1500);let p;try{p=await readJson('assets/hi'+i+'.json',()=>{})}catch(e){await nap(4000);continue}
+    for(const k in p){const im=new Image(),u=URL.createObjectURL(new Blob([bytes(p[k])],{type:'image/webp'}));im.src=u;try{await im.decode()}catch(e){continue}const t=A.tex[k.slice(2)+'.webp'];if(t){t.dispose();t.image=im;t.needsUpdate=true}setTimeout(()=>URL.revokeObjectURL(u),2000);await nap(24)}}A.sharp=true}
 function tex(k){return new Promise(ok=>{const im=new Image(),u=URL.createObjectURL(new Blob([bytes(raw['t/'+k])],{type:'image/webp'}));im.onload=()=>{const t=new T.Texture(im);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.needsUpdate=true;A.tex[k+'.webp']=t;URL.revokeObjectURL(u);ok()};im.onerror=()=>ok();im.src=u})}
 function tx(n,srgb,flip=false){const t=A.tex[n];if(!t)return null;t.flipY=flip;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;return t}
 const PAINT={auto:1,truck:1,taxi:1,sedan:1,scooter:1,vespa:1,erick:1};
