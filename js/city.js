@@ -3,6 +3,7 @@
 import * as T from './vendor/three-kit.js';
 import {A} from './assets.js';
 import {facadeSet,shopStrip,WALLS,FONT} from './desi.js';
+import {hoarding} from './ads.js';
 const lerp=T.MathUtils.lerp,rng=s=>()=>((s=Math.imul(s^s>>>15,2246822507)^Math.imul(s^s>>>13,3266489909))>>>0)/4294967296,Q=1/50;
 let sparks,fairy,bursts=[];let MAPS=null,scene,built='',L={},group,facM=[],dots,cars,runs=[],pins=[],time=0,water=null,envS,glowT,moonT=0,riders,pinKey='',signKey='',signs=[],lastT=-1,shops=null,roadM=[],land=null,roofs=[];
 export const setMaps=m=>MAPS=m;
@@ -62,7 +63,9 @@ function build(city){group.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.ge
   const lm=[];roads.forEach(o=>{let c=1;for(let i=2;i<o.p.length;i+=2){const x0=o.p[i-2],z0=o.p[i-1],l=Math.hypot(o.p[i]-x0,o.p[i+1]-z0);while(c<l){const u=c/l;lm.push([lerp(x0,o.p[i],u),lerp(z0,o.p[i+1],u),o.k]);c+=o.k===1?3.4:2.5}c-=l}});dots=points(lm.length,1.15*F+.25,0);const dp=dots.geometry.attributes;lm.forEach(([x,z,k],i)=>{dp.position.setXYZ(i,x,.5,z);const b=k===3?1:.72;dp.color.setXYZ(i,b,b*.62,b*.28)});group.add(dots);
   // traffic
   const big=roads.filter(o=>{o.c=[0];for(let i=2;i<o.p.length;i+=2)o.c.push(o.c[o.c.length-1]+Math.hypot(o.p[i]-o.p[i-2],o.p[i+1]-o.p[i-1]));o.L=o.c[o.c.length-1];return o.L>4}),nC=Math.min(520,big.length*2);cars={p:points(nC*2,1.05*F+.25,.95),c:[]};const tot=big.reduce((a,o)=>a+o.L*o.k,0);for(let i=0;i<nC;i++){let t=r()*tot,o=big[0];for(const b of big){t-=b.L*b.k;if(t<=0){o=b;break}}cars.c.push({o,t:r()*o.L,d:r()<.5?1:-1,s:2.4+r()*2.6})}group.add(cars.p);riders=points(260,2.2,1);group.add(riders);sparks=points(900,1.5,1);group.add(sparks);bursts=[];fairy=points(520,1.5*F+.3,1);group.add(fairy);const fp=fairy.geometry.attributes,FC=['#ff4a6a','#ffd040','#4ad0ff','#7aff8a','#ff8a3a','#d070ff'];for(let i=0;i<520;i++){const e=all[Math.floor(r()*all.length)];fp.position.setXYZ(i,e.x,e.h+.25,e.z);col.set(FC[i%6]);fp.color.setXYZ(i,col.r,col.g,col.b)}
-  if(D.spots.bridge)truss(spot(D.spots.bridge));landmark(city,spot(D.spots.land));roofs=all.filter(e=>e.h>.9).sort((a,b)=>b.h-a.h);built=city;lastT=-1;L.sun.shadow.needsUpdate=true}
+  if(D.spots.bridge)truss(spot(D.spots.bridge));landmark(city,spot(D.spots.land));roofs=all.filter(e=>e.h>.9).sort((a,b)=>b.h-a.h);built=city;lastT=-1;L.sun.shadow.needsUpdate=true;
+  // rooftop hoardings, spread over the middle of the map and clear of the kitchen spots
+  const ads=[],areas=MAPS[city].spots.area.map(spot);for(const e of roofs){if(ads.length>5)break;if(Math.abs(e.x)>62||Math.abs(e.z)>48||ads.some(p=>Math.hypot(p.x-e.x,p.z-e.z)<24)||areas.some(p=>Math.hypot(p.x-e.x,p.z-e.z)<8))continue;ads.push(e);const b=hoarding(9,4.5,.9,1);b.position.set(e.x,e.h,e.z);b.rotation.set(-.62,.16,0,'YXZ');group.add(b)}}
 const at=(o,t)=>{let i=1;while(i<o.c.length-1&&o.c[i]<t)i++;const u=(t-o.c[i-1])/Math.max(.001,o.c[i]-o.c[i-1]),a=i*2-2,b=i*2,dx=o.p[b]-o.p[a],dz=o.p[b+1]-o.p[a+1],l=Math.hypot(dx,dz)||1;return[lerp(o.p[a],o.p[b],u),lerp(o.p[a+1],o.p[b+1],u),dx/l,dz/l]};
 function truss(p){const g=new T.Group(),m=new T.MeshStandardMaterial({color:'#9aa0a6',metalness:.5,roughness:.5}),B=(x,y,z,a,b,c,rz=0)=>{const o=new T.Mesh(new T.BoxGeometry(a,b,c),m);o.position.set(x,y,z);o.rotation.z=rz;o.castShadow=true;g.add(o)};B(0,.16,0,11,.14,1.7);for(const z of[-.8,.8]){for(const x of[-2.7,2.7]){B(x,1.8,z,.22,3.6,.2);B(x-1.5,2,z,3.9,.1,.1,.86);B(x+(x<0?1.35:-1.35),2.75,z,3,.1,.1,x<0?-.42:.42)}for(let i=-4;i<=4;i++)if(Math.abs(i)<3)B(i*.62,1.25,z,.04,2.2,.04)}for(const x of[-2.7,2.7])B(x,3.5,0,.18,.14,1.7);g.position.set(p.x,.05,p.z);g.rotation.y=p.rot;group.add(g)}
 /* one landmark a city, in the spirit of its skyline rather than a copy of a building */

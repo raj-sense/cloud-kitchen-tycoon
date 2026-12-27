@@ -3,6 +3,7 @@ import * as T from './vendor/three-kit.js';
 import * as City from './city.js';
 import {A,Kit,machine,person,wearGamcha,MAKE,boxUV} from './assets.js';
 import * as D from './desi.js';
+import * as Ads from './ads.js';
 const V3=(x,y,z)=>new T.Vector3(x,y,z),clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp,damp=T.MathUtils.damp;
 let R,scene,cam,comp,ao,bloom,grade,W=1,H=1,K=null,pm,envs={},cube,kitchenEnv,quality=2,canvas,built='',phase='',time=0,dirtyEnv=0;
 const kg=new T.Group(),city=new T.Group(),dyn=new T.Group();let items=new Map(),staff=new Map(),riders=new Map(),walls=[],fronts=[],traffic=[],walkers=[];
@@ -60,6 +61,7 @@ function buildCity(ck,area=0){city.clear();fest=null;fronts=[];glows=[];const C=
       const s=new T.Mesh(new T.PlaneGeometry(W1,W1*.235),new T.MeshStandardMaterial({map:D.board(shops[sh%shops.length],sh++),emissive:'#fff',emissiveIntensity:0,roughness:.5}));s.material.emissiveMap=s.material.map;s.position.set(X,3.1,d/2+.17);s.userData.sign=1;g.add(s);k.box('blk',X,3.1-W1*.1275,d/2+.08,W1+.06,W1*.255,.15,0);
       if(r()<.5){const m=r()<.45?'tarp':'corr';k.add(new T.BoxGeometry(W1+.1,.03,1.15),m,X,2.62,d/2+.66,.32,0,0);for(const e of[-1,1])k.tube('blk',[X+e*W1/2,2.42,d/2+1.16],[X+e*W1/2,2.62,d/2+.05],.012,5)}}
     if(old&&r()<.7){k.cyl('blk',w*.25,h+.14,-d*.2,.75,1.35);k.cyl('blk',w*.25,h+1.49,-d*.2,.3,.12)}if(r()<.6)for(let q=0;q<5;q++){const H1=.7+r()*.5;k.box('cl'+Math.floor(r()*7),-w*.32+q*.62,h+.95+1-H1,d*.1,.5,H1,.012,0)}
+    if(side==='l'||side==='r'){const e=side==='l'?1:-1,a=Ads.face(6,3);a.position.set(e*(w/2+.03),Math.min(h-1.8,5.3),.4);a.rotation.y=e*Math.PI/2;if(Math.abs(x+e*w/2-(e>0?6.4:26))<.05)g.add(a)}
     g.add(k.done());g.position.set(x,0,z);g.rotation.y=face;city.add(g);if(side)fronts.push({g,side});return g};
   const far=(x,z,w,d,h,key,side)=>{const kd=h<13?(old&&r()<.6?0:1):h<30?(r()<.5?1:2):r()<.8?2:3,ft=D.facadeSet(kd),m=new T.MeshStandardMaterial({map:ft.map,emissiveMap:ft.em,emissive:'#fff',emissiveIntensity:0,roughness:.85});m.userData.far=1;m.color.set(pal[Math.floor(r()*pal.length)]).lerp(new T.Color('#fff'),.18);const o=new T.Mesh(boxUV(new T.BoxGeometry(w,h,d),1/12.8),m);o.position.set(x,h/2,z);o.castShadow=false;o.receiveShadow=true;city.add(o);if(side)fronts.push({g:o,side});return o};
   // left and right neighbours on our side of the road
@@ -71,9 +73,11 @@ function buildCity(ck,area=0){city.clear();fest=null;fronts=[];glows=[];const C=
   // opposite side of the road
   x=-26;while(x<60){const w=5.4+r()*3.6,fl=old?2+Math.floor(r()*2):2+Math.floor(r()*3);near(x+w/2,30.9,w,9.6,fl,Math.PI,'f');x+=w+.12}
   for(let i=0;i<10;i++)far(-40+i*12+r()*4,50+r()*22,10,10,(old?12:18)+r()*(r()<.3?34:12),['fD','fB','fC'][Math.floor(r()*3)],'f');
+  // hoardings behind the yard wall
+  for(const[X,ry]of[[11.2,.06],[21.4,-.1]]){const b=Ads.hoarding(6.4,3.2,2.75);b.position.set(X,0,2.3);b.rotation.y=ry;city.add(b)}
   // yard clutter and street furniture
   const k=new Kit();k.box('shell',15.9,0,2.9,19.2,2.3,.22,0);k.box('shell',6.55,0,9.4,.2,1.1,13,0);k.box('shell',25.85,0,9.4,.2,1.1,13,0);
-  ads.slice(0,2).concat(ads[2]||ads[0]).forEach((q,i)=>{const o=new T.Mesh(new T.PlaneGeometry(3.1,1.9),new T.MeshStandardMaterial({map:D.wallAd(q,i+9),roughness:.95}));o.position.set(10.2+i*6.2,1.18,3.02);o.receiveShadow=true;city.add(o)});
+  ads.slice(0,2).concat(ads[2]||ads[0]).forEach((q,i)=>{const o=i===1?Ads.face(3.9,1.95):new T.Mesh(new T.PlaneGeometry(3.1,1.9),new T.MeshStandardMaterial({map:D.wallAd(q,i+9),roughness:.95}));o.position.set(10.2+i*6.2,1.18,3.02);o.receiveShadow=true;city.add(o)});
   k.prop('bin',7.4,.02,14.6,1.4);k.prop('bag',7.3,.02,13.5,1);k.prop('bag',7.5,.02,13.0,2.4,.85);k.prop('ubox',-.6,.13,16.4,0);k.prop('vespa',6.3,.13,16.55,1.3);k.prop('cart',29.6,.13,16.9,Math.PI/2+.05,1);k.prop('chair',32.4,.13,16.4,2);k.prop('stool',27.6,.13,16.5,0,.8);k.prop('crate2',27.9,.13,16.2,.4);
   k.prop('auto',36.4,.02,18.3,-Math.PI/2+.05);k.prop('zebu',-3.2,.13,25.1,.35);if(area%2===0)k.prop('zebu',33.5,.13,24.9,2.7,.92);k.prop('auto',-4.5,.02,18.35,-Math.PI/2);k.prop('gas',25.1,.02,14.9,.4);k.prop('gas',24.7,.02,14.5,2);k.prop('wet',14.6,.13,16.35,.5);k.prop('ubox',31,.13,25.6,Math.PI);k.prop('vespa',12,.13,25.2,1.8);k.prop('chair',14.4,.13,25.5,3.4);k.prop('taxi',4,.0,23.0,0);
   for(const X of[-10,2,14,26,38]){k.prop('pole',X,.13,25.4,0,1);const p=(q,Y,z)=>[q,Y,z];for(let w=0;w<5;w++){const y0=7.3-w*.22-(w>2?.5:0),z0=25.4-.55+w*.24;let a=p(X,y0,z0);const n=10,sag=.55+r()*.5;for(let i=1;i<=n;i++){const u=i/n,b=p(X+12*u,y0-Math.sin(u*Math.PI)*sag,z0);k.tube('rubber',a,b,.013,5);a=b}}
